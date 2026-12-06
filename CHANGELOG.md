@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.4](https://github.com/Serraniel/SweetCaptcha/compare/v0.1.3...v0.1.4) (2026-12-06)
+
+
+### Bug Fixes
+
+* **deps:** Bump github.com/redis/go-redis/v9 ([#93](https://github.com/Serraniel/SweetCaptcha/issues/93)) ([2a7a1a3](https://github.com/Serraniel/SweetCaptcha/commit/2a7a1a324c0264d4dc7661d31a772596714e9eb3))
+* **deps:** Bump github.com/redis/go-redis/v9 ([#95](https://github.com/Serraniel/SweetCaptcha/issues/95)) ([fef90ff](https://github.com/Serraniel/SweetCaptcha/commit/fef90ff477f6a4405e14050405f2481fb6e340dd))
+* raise the weight of a Chromium claim without TLS GREASE ([#88](https://github.com/Serraniel/SweetCaptcha/issues/88)) ([b9bab9c](https://github.com/Serraniel/SweetCaptcha/commit/b9bab9c33cf8e6a4951b99cc318ed81ad404bf40)), closes [#87](https://github.com/Serraniel/SweetCaptcha/issues/87)
+
 ## [0.1.3](https://github.com/Serraniel/SweetCaptcha/compare/v0.1.2...v0.1.3) (2026-11-25)
 
 
