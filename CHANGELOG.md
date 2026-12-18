@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.5](https://github.com/Serraniel/SweetCaptcha/compare/v0.1.4...v0.1.5) (2026-12-13)
+
+
+### Bug Fixes
+
+* **deps:** Bump golang.org/x/crypto ([#100](https://github.com/Serraniel/SweetCaptcha/issues/100)) ([cfed28b](https://github.com/Serraniel/SweetCaptcha/commit/cfed28b60f0ce09100b9a306ac66d2b9201267dc))
+* **deps:** Bump valkey/valkey ([#101](https://github.com/Serraniel/SweetCaptcha/issues/101)) ([4ff76b5](https://github.com/Serraniel/SweetCaptcha/commit/4ff76b56fa51a413a04d7c2cca3d24507e7e2d9c))
+
 ## [0.1.4](https://github.com/Serraniel/SweetCaptcha/compare/v0.1.3...v0.1.4) (2026-12-06)
 
 
