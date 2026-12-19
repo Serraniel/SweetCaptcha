@@ -8,9 +8,9 @@
     "bench": "node bench.mjs"
   },
   "dependencies": {
-    "patchright": "1.64.3",
-    "playwright-core": "1.65.2",
-    "puppeteer-core": "26.1.0",
+    "patchright": "1.66.0",
+    "playwright-core": "1.66.0",
+    "puppeteer-core": "26.2.0",
     "puppeteer-extra": "3.3.6",
     "puppeteer-extra-plugin-stealth": "2.11.2",
     "rebrowser-playwright-core": "1.64.102"
