@@ -155,5 +155,11 @@ gates:
     allow:
       paths: [/feed/]
       tokens: [{name: lab-monitor, sha256: 1fa4121222eb55808e5ec4f694f1126ebb08dabda70c53826d9416f0ba1d72a5}]
+      # Public lab key pair; the private half is in lab/gate.mjs.
+      signed_agents:
+        - name: lab-agent
+          agent: https://lab-agent.example
+          per_minute: 5
+          keys: [{kty: OKP, crv: Ed25519, x: AD4NB9QSR2jkSIBAJNw5Zl5BDJRj0irXp0OlQzCJt8M}]
     deny:
       paths: [/feed/private/]

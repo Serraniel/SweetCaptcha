@@ -7,6 +7,8 @@ import http from 'node:http';
 export const GATE = 'http://localhost:18090';
 // Public lab value; its hash is in lab/config.yaml.
 export const MONITOR_TOKEN = 'sct_z7AilPsTlEu-aaqMCyUvJGTnjO7wOqgkTnainR39jvU';
+// Public lab key pair for a signed agent; the public half is in lab/config.yaml.
+export const AGENT_KEY = { kty: 'OKP', crv: 'Ed25519', x: 'AD4NB9QSR2jkSIBAJNw5Zl5BDJRj0irXp0OlQzCJt8M', d: '35RYOcdbPehk8IxRl7seiyfS8GH3TwtHLjsOzT_iveI' };
 const UPSTREAM = { host: '127.0.0.1', port: 18080, localAddress: '127.0.0.2' };
 
 function forward(req, path, headers) {
@@ -45,13 +47,19 @@ export function startGate() {
         accept: req.headers.accept ?? '',
         'user-agent': req.headers['user-agent'] ?? '',
         authorization: req.headers.authorization ?? '',
+        // nginx auth_request passes every request header; these carry an
+        // agent's HTTP message signature.
+        'signature-input': req.headers['signature-input'] ?? '',
+        signature: req.headers.signature ?? '',
+        'signature-agent': req.headers['signature-agent'] ?? '',
       });
       if (auth.statusCode !== 200) {
         relay(auth, res);
         return;
       }
       auth.resume();
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      // Pass the decision on, as nginx can with auth_request_set, so tests see why.
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'x-sweetcaptcha-gate': auth.headers['x-sweetcaptcha-gate'] ?? '' });
       res.end(`<!doctype html><title>Protected</title><h1>Protected page</h1><p id="path">${encodeURI(req.url)}</p>`);
     } catch (e) {
       res.writeHead(502);
