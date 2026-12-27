@@ -75,6 +75,8 @@ type SignedAgent struct {
 	// https://agent.example.
 	Agent string        `yaml:"agent"`
 	Keys  []httpsig.JWK `yaml:"keys"`
+	// PerMinute caps the agent's requests per minute; 0 means no cap.
+	PerMinute int `yaml:"per_minute"`
 
 	Parsed map[string]httpsig.Key `yaml:"-"`
 }
@@ -257,6 +259,9 @@ func parseSignedAgents(agents []SignedAgent) error {
 		names[a.Name] = true
 		if len(a.Keys) == 0 {
 			return fmt.Errorf("signed agent %q needs at least one key", a.Name)
+		}
+		if a.PerMinute < 0 {
+			return fmt.Errorf("signed agent %q: per_minute must not be negative", a.Name)
 		}
 		a.Parsed = map[string]httpsig.Key{}
 		for _, k := range a.Keys {
