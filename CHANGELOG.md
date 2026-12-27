@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.2.0...v0.3.0) (2026-12-27)
+
+
+### Features
+
+* check how task answers were given, not only what they are ([#140](https://github.com/Serraniel/SweetCaptcha/issues/140)) ([3c549c8](https://github.com/Serraniel/SweetCaptcha/commit/3c549c8a9ae67c850d9e4b89bb81dff8481ad392)), refs [#123](https://github.com/Serraniel/SweetCaptcha/issues/123)
+* count verifications per account in siteverify ([#150](https://github.com/Serraniel/SweetCaptcha/issues/150)) ([aa75f8f](https://github.com/Serraniel/SweetCaptcha/commit/aa75f8f61b4eb985691ae7402f7cdff7942d291d)), refs [#145](https://github.com/Serraniel/SweetCaptcha/issues/145)
+* let signed agents through the widget, reported as agents ([#143](https://github.com/Serraniel/SweetCaptcha/issues/143)) ([28bfe6e](https://github.com/Serraniel/SweetCaptcha/commit/28bfe6ef8e31318f2d1e9e9118eeba9cec757ec3)), refs [#117](https://github.com/Serraniel/SweetCaptcha/issues/117)
+
+
+### Documentation
+
+* add a use-case guide ([#146](https://github.com/Serraniel/SweetCaptcha/issues/146)) ([388e610](https://github.com/Serraniel/SweetCaptcha/commit/388e61081711f6de4d3dc4fa98d89197bba781de)), refs [#126](https://github.com/Serraniel/SweetCaptcha/issues/126)
+* research note on Privacy Pass and Private Access Tokens ([#147](https://github.com/Serraniel/SweetCaptcha/issues/147)) ([f25393e](https://github.com/Serraniel/SweetCaptcha/commit/f25393e4e043812a5a9bcb0cf53af0fed78806f3)), refs [#125](https://github.com/Serraniel/SweetCaptcha/issues/125)
+
 ## [0.2.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.1.7...v0.2.0) (2026-12-27)
 
 
