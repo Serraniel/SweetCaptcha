@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.7](https://github.com/Serraniel/SweetCaptcha/compare/v0.1.6...v0.1.7) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** Bump golang ([#110](https://github.com/Serraniel/SweetCaptcha/issues/110)) ([a656ecf](https://github.com/Serraniel/SweetCaptcha/commit/a656ecfb67ee3f61b048dc0e0fd4143920968c49))
+
 ## [0.1.6](https://github.com/Serraniel/SweetCaptcha/compare/v0.1.5...v0.1.6) (2026-12-20)
 
 
