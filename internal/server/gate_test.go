@@ -233,6 +233,100 @@ func TestGateConfigValidation(t *testing.T) {
 	}
 }
 
+const gatePolicySites = `
+  - name: gated
+    sitekey: sitekey_gated
+    secret: secret_gated_secret
+    mode: strict
+    hostnames: [blog.example.com, captcha.example.com]
+    pow: {base: {algo: sha256, bits: 4, count: 2}}
+gates:
+  - name: blog
+    site: gated
+    hosts: [blog.example.com]
+    captcha_url: https://captcha.example.com
+    allow:
+      paths: [/robots.txt, /feed/, /static*]
+      networks: [192.0.2.0/24]
+      tokens:
+        - {name: uptime, sha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08}
+      token_header: X-Gate-Token
+    deny:
+      paths: [/feed/private/]
+`
+
+func newPolicyGate(t *testing.T) *Server {
+	t.Helper()
+	cfg, err := config.Parse([]byte("secret:\n  master_key: " + testKey + "\nserver:\n  trusted_proxies: [10.0.0.0/8]\nsites:\n" + gatePolicySites))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(cfg, store.NewMemory())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func TestGateAllowRules(t *testing.T) {
+	s := newPolicyGate(t)
+	for name, c := range map[string]struct {
+		uri    string
+		mutate func(*http.Request)
+		allow  bool
+	}{
+		"exact path":          {"/robots.txt", nil, true},
+		"exact path only":     {"/robots.txt/x", nil, false},
+		"prefix":              {"/feed/atom.xml?x=1", nil, true},
+		"star prefix":         {"/static-v2/app.css", nil, true},
+		"deny wins over path": {"/feed/private/x", nil, false},
+		"plain page":          {"/post/1", nil, false},
+		"network":             {"/post/1", func(r *http.Request) { r.Header.Set("X-Forwarded-For", "192.0.2.44") }, true},
+		"bearer token":        {"/post/1", func(r *http.Request) { r.Header.Set("Authorization", "Bearer test") }, true},
+		"header token":        {"/feed/private/x", func(r *http.Request) { r.Header.Set("X-Gate-Token", "test") }, true},
+		"network on denied":   {"/feed/private/x", func(r *http.Request) { r.Header.Set("X-Forwarded-For", "192.0.2.44") }, false},
+		"network, odd path":   {"/feed/../x", func(r *http.Request) { r.Header.Set("X-Forwarded-For", "192.0.2.44") }, false},
+		"fragment":            {"/feed/#/../../admin", nil, false},
+		"wrong token":         {"/post/1", func(r *http.Request) { r.Header.Set("Authorization", "Bearer nope") }, false},
+		"dot segments":        {"/feed/../admin", nil, false},
+		"gate traversal":      {gatePrefix + "/../admin", nil, false},
+		"gate prefix only":    {gatePrefix + "/other", nil, false},
+		"encoded slash":       {"/feed%2f..%2fadmin", nil, false},
+		"encoded dot":         {"/feed/%2e%2e/admin", nil, false},
+		"double slash":        {"/feed//x", nil, false},
+		"path parameter":      {"/feed/;/../admin", nil, false},
+		"backslash":           {"/feed/..\\admin", nil, false},
+		"gate page":           {gatePrefix + "/gate?r=/", nil, true},
+		"conflicting uri":     {"/robots.txt", func(r *http.Request) { r.Header.Set("X-Original-URI", "/admin") }, false},
+	} {
+		r := proxied(http.MethodGet, "/gate/auth", c.uri)
+		r.Header.Set("Accept", "text/html")
+		if c.mutate != nil {
+			c.mutate(r)
+		}
+		w := serve(s, r)
+		if got := w.Code == http.StatusOK; got != c.allow {
+			t.Errorf("%s: status %d, %q", name, w.Code, w.Header().Get(headerGate))
+		}
+	}
+}
+
+func TestGatePolicyConfigValidation(t *testing.T) {
+	base := "secret:\n  master_key: " + testKey + "\nsites:\n" + strings.Split(gateSites, "gates:")[0] +
+		"gates:\n  - name: a\n    site: gated\n    hosts: [blog.example.com]\n    captcha_url: https://captcha.example.com\n"
+	for name, extra := range map[string]string{
+		"relative path": "    allow: {paths: [robots.txt]}\n",
+		"bad network":   "    allow: {networks: [nope]}\n",
+		"short hash":    "    allow: {tokens: [{name: x, sha256: abcd}]}\n",
+		"unnamed token": "    allow: {tokens: [{sha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08}]}\n",
+		"cookie header": "    allow: {token_header: Cookie}\n",
+	} {
+		if _, err := config.Parse([]byte(base + extra)); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
 func TestGateExemptsOnlyItsOwnPages(t *testing.T) {
 	s, _ := newGate(t)
 	for uri, allow := range map[string]bool{

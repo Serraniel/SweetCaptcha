@@ -211,7 +211,21 @@ Traefik (labels on the protected service):
 # and a router for Host(`blog.example.com`) && PathPrefix(`/.sweetcaptcha/`) to SweetCaptcha
 ```
 
-Visitors without JavaScript cannot pass a gate. Feeds, `robots.txt`, health checks and API clients need allow rules, which are planned in issue #115; until then, exclude those paths from the auth subrequest in the proxy.
+Visitors without JavaScript cannot pass a gate, so let through what is meant to pass without one:
+
+```yaml
+    allow:
+      paths: [/robots.txt, /favicon.ico, /feed/, /.well-known/*]  # exact, or prefix with a trailing / or *
+      networks: [10.0.0.0/8]          # your monitoring, office or partner networks
+      tokens:                          # machine credentials: Authorization: Bearer <token>
+        - name: uptime-monitor
+          sha256: 4c1f...              # from: sweetcaptcha token
+      token_header: X-Gate-Token       # optional second header, for clients that use Authorization upstream
+    deny:
+      paths: [/wp-login.php, /admin/]  # always need a pass or a machine token
+```
+
+`sweetcaptcha token` prints a new token and its hash. Only the hash goes into the configuration; give the token to the client. A machine token passes everywhere, including denied paths. Deny paths apply to allowed networks too, so an office network still needs a pass for `/admin/`. Path rules apply only to canonical paths: a target with `..` segments, duplicate slashes, encoded slashes or dots, or `;` parameters never matches an allow path, because the upstream might map it to another path. The rule that let a request through is named in `X-SweetCaptcha-Gate`, for example `allow; reason=token=uptime-monitor`, and counted as `gate_allow`.
 
 ## Security headers on your pages
 

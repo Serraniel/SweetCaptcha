@@ -40,10 +40,12 @@ const (
 	// GatePass the pass cookies it issued.
 	GateChallenge = "gate_challenge"
 	GatePass      = "gate_pass"
+	// GateAllow counts requests let through by a gate's allow rules.
+	GateAllow = "gate_allow"
 )
 
 // Base lists counters every edition records.
-var Base = []string{Issued, Passed, PowFailed, Replayed, RateLimit, Verified, VerifyFail, Interact, Puzzle, PuzzleOK, PuzzleFail, Wait, Deny, ShadowDiff, BindSkippedFamily, GateChallenge, GatePass}
+var Base = []string{Issued, Passed, PowFailed, Replayed, RateLimit, Verified, VerifyFail, Interact, Puzzle, PuzzleOK, PuzzleFail, Wait, Deny, ShadowDiff, BindSkippedFamily, GateChallenge, GatePass, GateAllow}
 
 // Recorder writes counters to a store. Failures are logged and never affect a
 // verification decision.

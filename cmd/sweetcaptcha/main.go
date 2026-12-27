@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"flag"
@@ -34,13 +35,15 @@ func main() {
 		err = serve(args)
 	case "keygen":
 		err = keygen()
+	case "token":
+		err = machineToken()
 	case "healthcheck":
 		err = healthcheck(args)
 	case "version":
 		fmt.Printf("sweetcaptcha %s strict_only=%v\n", edition.Version, edition.StrictOnly)
 	default:
 		if !extraCommand(cmd, args, &err) {
-			err = fmt.Errorf("unknown command %q; expected serve, keygen, healthcheck, version%s", cmd, extraCommandNames)
+			err = fmt.Errorf("unknown command %q; expected serve, keygen, token, healthcheck, version%s", cmd, extraCommandNames)
 		}
 	}
 	if err != nil {
@@ -76,6 +79,19 @@ func serve(args []string) error {
 	defer stop()
 	slog.Info("starting", "version", edition.Version, "strict_only", edition.StrictOnly, "sites", len(cfg.Sites))
 	return srv.Run(ctx)
+}
+
+// machineToken prints a new gate token and the hash that goes into the
+// configuration. Only the client keeps the token itself.
+func machineToken() error {
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return err
+	}
+	token := "sct_" + base64.RawURLEncoding.EncodeToString(raw)
+	sum := sha256.Sum256([]byte(token))
+	fmt.Printf("token:  %s\nsha256: %s\n", token, hex.EncodeToString(sum[:]))
+	return nil
 }
 
 func keygen() error {

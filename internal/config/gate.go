@@ -1,7 +1,9 @@
 package config
 
 import (
+	"encoding/hex"
 	"fmt"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"strings"
@@ -25,7 +27,108 @@ type Gate struct {
 	// BindNetwork ties a pass to the client's /24 or /48 network. Default true.
 	BindNetwork *bool `yaml:"bind_network"`
 
+	// Allow lets requests through without a pass. Deny overrides it.
+	Allow GateAllow `yaml:"allow"`
+	Deny  GateDeny  `yaml:"deny"`
+
 	SiteRef *Site `yaml:"-"`
+}
+
+// GateAllow lists traffic that is meant to pass without a check.
+type GateAllow struct {
+	// Paths are exact paths, or prefixes when they end in "/" or "*".
+	Paths []string `yaml:"paths"`
+	// Networks are CIDR ranges or single addresses, matched against the client
+	// address as resolved through trusted_proxies.
+	Networks []string `yaml:"networks"`
+	// Tokens are machine credentials, accepted as "Authorization: Bearer <token>"
+	// or in TokenHeader. Only their SHA-256 is configured.
+	Tokens []GateToken `yaml:"tokens"`
+	// TokenHeader is an extra request header that may carry a token, for clients
+	// that already use Authorization for the upstream application.
+	TokenHeader string `yaml:"token_header"`
+
+	Prefixes []netip.Prefix `yaml:"-"`
+}
+
+// GateToken is one named machine credential.
+type GateToken struct {
+	Name   string `yaml:"name"`
+	SHA256 string `yaml:"sha256"`
+
+	Sum []byte `yaml:"-"`
+}
+
+// GateDeny lists paths that always need a pass, even if an allow rule matches.
+type GateDeny struct {
+	Paths []string `yaml:"paths"`
+}
+
+// PathMatch reports whether path matches one of the patterns.
+func PathMatch(patterns []string, path string) bool {
+	for _, p := range patterns {
+		switch {
+		case strings.HasSuffix(p, "*"):
+			if strings.HasPrefix(path, strings.TrimSuffix(p, "*")) {
+				return true
+			}
+		case strings.HasSuffix(p, "/"):
+			if strings.HasPrefix(path, p) {
+				return true
+			}
+		case p == path:
+			return true
+		}
+	}
+	return false
+}
+
+var headerName = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
+
+func (g *Gate) finishPolicy() error {
+	for _, list := range [][]string{g.Allow.Paths, g.Deny.Paths} {
+		for _, p := range list {
+			if !strings.HasPrefix(p, "/") {
+				return fmt.Errorf("gate %q: path %q must start with /", g.Name, p)
+			}
+		}
+	}
+	for _, n := range g.Allow.Networks {
+		prefix, err := parsePrefix(n)
+		if err != nil {
+			return fmt.Errorf("gate %q: allow.networks: %w", g.Name, err)
+		}
+		g.Allow.Prefixes = append(g.Allow.Prefixes, prefix)
+	}
+	names := map[string]bool{}
+	for i := range g.Allow.Tokens {
+		t := &g.Allow.Tokens[i]
+		if t.Name == "" || names[t.Name] {
+			return fmt.Errorf("gate %q: every token needs a unique name", g.Name)
+		}
+		names[t.Name] = true
+		sum, err := hex.DecodeString(t.SHA256)
+		if err != nil || len(sum) != 32 {
+			return fmt.Errorf("gate %q: token %q: sha256 must be 64 hex characters; create one with: sweetcaptcha token", g.Name, t.Name)
+		}
+		t.Sum = sum
+	}
+	if h := g.Allow.TokenHeader; h != "" && (!headerName.MatchString(h) || strings.EqualFold(h, "Cookie")) {
+		return fmt.Errorf("gate %q: token_header %q is not a usable header name", g.Name, h)
+	}
+	return nil
+}
+
+func parsePrefix(s string) (netip.Prefix, error) {
+	p, err := netip.ParsePrefix(s)
+	if err == nil {
+		return p.Masked(), nil
+	}
+	addr, addrErr := netip.ParseAddr(s)
+	if addrErr != nil {
+		return netip.Prefix{}, err
+	}
+	return netip.PrefixFrom(addr.Unmap(), addr.Unmap().BitLen()), nil
 }
 
 var gateName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
@@ -88,6 +191,9 @@ func (c *Config) finishGates() error {
 			return fmt.Errorf("gate %q: captcha_url must be an http or https origin, such as https://captcha.example.org", g.Name)
 		}
 		g.CaptchaURL = u.Scheme + "://" + u.Host
+		if err := g.finishPolicy(); err != nil {
+			return err
+		}
 		if g.PassTTL == 0 {
 			g.PassTTL = 12 * time.Hour
 		}
