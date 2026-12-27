@@ -345,3 +345,27 @@ func TestGateExemptsOnlyItsOwnPages(t *testing.T) {
 		t.Error("conflicting target headers believed")
 	}
 }
+
+func TestLanguageMenus(t *testing.T) {
+	for _, l := range SupportedLanguages {
+		if languageNames[l] == "" {
+			t.Errorf("no name for %s", l)
+		}
+	}
+	if len(languageNames) != len(SupportedLanguages) {
+		t.Errorf("languageNames has %d entries, SupportedLanguages %d", len(languageNames), len(SupportedLanguages))
+	}
+	s, _ := newGate(t)
+	r := proxied(http.MethodGet, gatePrefix+"/gate?r=/a&hl=ja", "")
+	body := serve(s, r).Body.String()
+	for _, want := range []string{`<html lang="en">`, `data-hl="ja"`, `<option value="ja" lang="ja" selected>日本語</option>`, `name="r" value="/a"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("gate page lacks %s", want)
+		}
+	}
+	w := httptest.NewRecorder()
+	s.Handler().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/v1/help?l=de&k=x", nil))
+	if b := w.Body.String(); !strings.Contains(b, `<option value="de" lang="de" selected>Deutsch</option>`) || strings.Contains(b, `value="ja"`) {
+		t.Errorf("help menu: %s", b)
+	}
+}

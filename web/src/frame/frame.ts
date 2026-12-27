@@ -4,14 +4,44 @@
 import './frame.css';
 import type { PowParams } from '../shared/pow.ts';
 import type { HostMessage } from '../shared/protocol.ts';
-import { strings } from './i18n.ts';
+import { languageNames, rtl, strings } from './i18n.ts';
 
 const q = new URLSearchParams(location.search);
 const siteKey = q.get('k') ?? '';
 const hostname = q.get('h') ?? '';
 const parentOrigin = q.get('o') ?? '';
-// The server chose the language and set it on <html lang>.
-const t = strings(document.documentElement.lang);
+// The server chose the language and set it on <html lang>. A visitor can change
+// it in the task dialog; the choice lives only in this frame and is not stored.
+let t = strings(document.documentElement.lang);
+
+function setLanguage(lang: string): void {
+  t = strings(lang);
+  document.documentElement.lang = lang;
+  document.documentElement.dir = rtl.has(lang.split('-')[0]) ? 'rtl' : 'ltr';
+}
+
+// A language menu for the task dialog. Changing it redraws the dialog with the
+// same task, so nothing is lost and no new challenge is requested.
+function languageMenu(redraw: () => void): HTMLElement {
+  const wrap = el('p', 'lang');
+  const label = el('label', '', t.language + ' ');
+  const select = el('select');
+  for (const [code, name] of Object.entries(languageNames)) {
+    const o = el('option', '', name);
+    o.value = code;
+    o.lang = code;
+    if (code === document.documentElement.lang) o.selected = true;
+    select.append(o);
+  }
+  select.addEventListener('change', () => {
+    setLanguage(select.value);
+    redraw();
+    document.querySelector<HTMLSelectElement>('.lang select')?.focus();
+  });
+  label.append(select);
+  wrap.append(label);
+  return wrap;
+}
 const invisible = q.get('s') === 'invisible';
 const theme = q.get('t');
 if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
@@ -574,6 +604,7 @@ function showPuzzle(r: SubmitReply, action: string, cdata: string, mine: number,
     legal.firstChild?.remove(); // Drop the leading separator.
     box.append(legal);
   }
+  box.append(languageMenu(() => showPuzzle(r, action, cdata, mine, note)));
 }
 
 function showWait(action: string, cdata: string, mine: number): void {

@@ -18,4 +18,10 @@
 <div class="sweetcaptcha" data-sitekey="{{.SiteKey}}" data-action="gate" data-hl="{{.HL}}" data-callback="scGatePass"></div>
 <button type="submit">{{.Continue}}</button>
 </form>
+<form method="get" action="{{.Page}}" class="lang">
+<input type="hidden" name="r" value="{{.Return}}">
+<label for="hl">{{.LanguageLabel}}</label>
+<select id="hl" name="hl">{{range .Languages}}<option value="{{.Code}}" lang="{{.Code}}"{{if .Selected}} selected{{end}}>{{.Name}}</option>{{end}}</select>
+<button type="submit">{{.Apply}}</button>
+</form>
 </main></body></html>

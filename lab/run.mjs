@@ -385,6 +385,23 @@ async function run() {
       // Sending the form opens the pending task as a popup at the widget.
       await frame.locator('dialog .modal-head').waitFor({ timeout: 5000 }).catch(() => { throw new Error('task did not open on send'); });
       await page.screenshot({ path: join(out, 'puzzle.png') });
+      // The language menu redraws the same task in another language, keeps the
+      // focus on the menu, and switches the text direction for Arabic.
+      const heading = await frame.locator('dialog h1').textContent();
+      const task = await frame.locator('dialog .modal-head + *').innerHTML().catch(() => '');
+      await frame.locator('.lang select').selectOption('de');
+      const german = await frame.locator('dialog h1').textContent();
+      const focused = await frame.locator(':focus').evaluate((e) => e.tagName).catch(() => '');
+      await frame.locator('.lang select').selectOption('ar');
+      const dir = await frame.locator('html').getAttribute('dir');
+      await frame.locator('.lang select').selectOption('en');
+      const back = await frame.locator('dialog h1').textContent();
+      if (german === heading || focused !== 'SELECT' || dir !== 'rtl' || back !== heading) {
+        return { result: 'language-menu-broken', reasons: [JSON.stringify({ heading, german, focused, dir, back })] };
+      }
+      if (task && (await frame.locator('dialog .modal-head + *').innerHTML().catch(() => '')) === '') {
+        return { result: 'task-lost-on-language-change', reasons: [] };
+      }
       // The popup must stay inside a small viewport.
       await page.setViewportSize({ width: 360, height: 480 });
       await page.waitForTimeout(200);

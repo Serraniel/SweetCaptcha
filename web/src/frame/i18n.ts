@@ -38,6 +38,7 @@ export interface Strings {
   stackOrder: string;
   stackFront: string;
   help: string;
+  language: string;
   privacy: string;
   imprint: string;
 }
@@ -74,6 +75,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'Which shape lies at the very back, underneath all the others?',
     stackFront: 'Which shape lies at the very front, on top of all the others?',
     help: 'Help',
+    language: 'Language',
     privacy: 'Privacy',
     imprint: 'Imprint',
     kineticAuto: 'Select every square in which a moving ring appears.',
@@ -109,6 +111,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'Welche Form liegt ganz hinten, unter allen anderen?',
     stackFront: 'Welche Form liegt ganz vorne, über allen anderen?',
     help: 'Hilfe',
+    language: 'Sprache',
     privacy: 'Datenschutz',
     imprint: 'Impressum',
     kineticAuto: 'Wähle jedes Feld, in dem ein sich bewegender Ring erscheint.',
@@ -144,6 +147,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'Quelle forme se trouve tout au fond, sous toutes les autres ?',
     stackFront: 'Quelle forme se trouve tout devant, au-dessus de toutes les autres ?',
     help: 'Aide',
+    language: 'Langue',
     privacy: 'Confidentialité',
     imprint: 'Mentions légales',
     kineticAuto: 'Sélectionnez chaque case où apparaît un anneau en mouvement.',
@@ -179,6 +183,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: '¿Qué forma está al fondo del todo, debajo de las demás?',
     stackFront: '¿Qué forma está delante del todo, encima de las demás?',
     help: 'Ayuda',
+    language: 'Idioma',
     privacy: 'Privacidad',
     imprint: 'Aviso legal',
     kineticAuto: 'Selecciona cada casilla en la que aparezca un anillo en movimiento.',
@@ -214,6 +219,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'Qual forma está bem no fundo, por baixo de todas as outras?',
     stackFront: 'Qual forma está bem na frente, por cima de todas as outras?',
     help: 'Ajuda',
+    language: 'Idioma',
     privacy: 'Privacidade',
     imprint: 'Informações legais',
     kineticAuto: 'Selecione cada quadrado em que aparece um anel em movimento.',
@@ -249,6 +255,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'Quale forma si trova più in fondo, sotto tutte le altre?',
     stackFront: 'Quale forma si trova più in alto, sopra tutte le altre?',
     help: 'Aiuto',
+    language: 'Lingua',
     privacy: 'Privacy',
     imprint: 'Note legali',
     kineticAuto: 'Seleziona ogni casella in cui compare un anello in movimento.',
@@ -284,6 +291,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'Welke vorm ligt helemaal achteraan, onder alle andere?',
     stackFront: 'Welke vorm ligt helemaal vooraan, boven alle andere?',
     help: 'Hulp',
+    language: 'Taal',
     privacy: 'Privacy',
     imprint: 'Colofon',
     kineticAuto: 'Selecteer elk vak waarin een bewegende ring verschijnt.',
@@ -319,6 +327,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'Który kształt leży na samym spodzie, pod wszystkimi innymi?',
     stackFront: 'Który kształt leży na samym wierzchu, nad wszystkimi innymi?',
     help: 'Pomoc',
+    language: 'Język',
     privacy: 'Prywatność',
     imprint: 'Nota prawna',
     kineticAuto: 'Zaznacz każde pole, w którym pojawia się poruszający się pierścień.',
@@ -354,6 +363,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'Který tvar leží úplně vzadu, pod všemi ostatními?',
     stackFront: 'Který tvar leží úplně vpředu, nad všemi ostatními?',
     help: 'Nápověda',
+    language: 'Jazyk',
     privacy: 'Ochrana soukromí',
     imprint: 'Tiráž',
     kineticAuto: 'Vyberte každé pole, ve kterém se objeví pohybující se kroužek.',
@@ -389,6 +399,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'Vilken form ligger längst bak, under alla andra?',
     stackFront: 'Vilken form ligger längst fram, ovanpå alla andra?',
     help: 'Hjälp',
+    language: 'Språk',
     privacy: 'Integritet',
     imprint: 'Om webbplatsen',
     kineticAuto: 'Välj varje ruta där en rörlig ring visas.',
@@ -424,6 +435,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'Какая фигура лежит в самом низу, под всеми остальными?',
     stackFront: 'Какая фигура лежит на самом верху, поверх всех остальных?',
     help: 'Справка',
+    language: 'Язык',
     privacy: 'Конфиденциальность',
     imprint: 'Правовая информация',
     kineticAuto: 'Выберите все клетки, в которых появляется движущееся кольцо.',
@@ -459,6 +471,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'Яка фігура лежить у самому низу, під усіма іншими?',
     stackFront: 'Яка фігура лежить на самому верху, поверх усіх інших?',
     help: 'Довідка',
+    language: 'Мова',
     privacy: 'Конфіденційність',
     imprint: 'Правова інформація',
     kineticAuto: 'Виберіть кожну клітинку, у якій з\'являється рухоме кільце.',
@@ -494,6 +507,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'Hangi şekil en altta, diğerlerinin hepsinin altında?',
     stackFront: 'Hangi şekil en üstte, diğerlerinin hepsinin üzerinde?',
     help: 'Yardım',
+    language: 'Dil',
     privacy: 'Gizlilik',
     imprint: 'Künye',
     kineticAuto: 'Hareketli bir halkanın göründüğü her kareyi seçin.',
@@ -529,6 +543,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'أي شكل يقع في الخلف تماماً، تحت جميع الأشكال الأخرى؟',
     stackFront: 'أي شكل يقع في المقدمة تماماً، فوق جميع الأشكال الأخرى؟',
     help: 'مساعدة',
+    language: 'اللغة',
     privacy: 'الخصوصية',
     imprint: 'بيانات قانونية',
     kineticAuto: 'اختر كل مربع يظهر فيه حلقة متحركة.',
@@ -564,6 +579,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'कौन-सा आकार सबसे पीछे है, बाकी सभी के नीचे?',
     stackFront: 'कौन-सा आकार सबसे आगे है, बाकी सभी के ऊपर?',
     help: 'सहायता',
+    language: 'भाषा',
     privacy: 'गोपनीयता',
     imprint: 'कानूनी जानकारी',
     kineticAuto: 'हर वह खाना चुनें जिसमें चलता हुआ छल्ला दिखे।',
@@ -599,6 +615,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'Bentuk mana yang paling belakang, di bawah semua bentuk lain?',
     stackFront: 'Bentuk mana yang paling depan, di atas semua bentuk lain?',
     help: 'Bantuan',
+    language: 'Bahasa',
     privacy: 'Privasi',
     imprint: 'Info hukum',
     kineticAuto: 'Pilih setiap kotak yang memperlihatkan cincin bergerak.',
@@ -634,6 +651,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: 'Hình nào nằm ở dưới cùng, bên dưới tất cả các hình khác?',
     stackFront: 'Hình nào nằm trên cùng, phía trên tất cả các hình khác?',
     help: 'Trợ giúp',
+    language: 'Ngôn ngữ',
     privacy: 'Quyền riêng tư',
     imprint: 'Thông tin pháp lý',
     kineticAuto: 'Chọn mọi ô có một vòng tròn chuyển động xuất hiện.',
@@ -669,6 +687,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: '哪个图形在最底层，压在所有其他图形下面？',
     stackFront: '哪个图形在最上层，压在所有其他图形上面？',
     help: '帮助',
+    language: '语言',
     privacy: '隐私',
     imprint: '法律信息',
     kineticAuto: '选出所有出现移动圆环的方格。',
@@ -704,6 +723,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: '哪個圖形在最底層，壓在所有其他圖形下面？',
     stackFront: '哪個圖形在最上層，壓在所有其他圖形上面？',
     help: '說明',
+    language: '語言',
     privacy: '隱私權',
     imprint: '法律資訊',
     kineticAuto: '選出所有出現移動圓環的方格。',
@@ -739,6 +759,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: '一番下（ほかのすべての図形の下）にある図形はどれですか？',
     stackFront: '一番上（ほかのすべての図形の上）にある図形はどれですか？',
     help: 'ヘルプ',
+    language: '言語',
     privacy: 'プライバシー',
     imprint: '運営者情報',
     kineticAuto: '動くリングが現れるマスをすべて選んでください。',
@@ -774,6 +795,7 @@ export const locales: Record<string, Strings> = {
     stackOrder: '다른 모든 도형 아래, 맨 뒤에 있는 도형은 무엇인가요?',
     stackFront: '다른 모든 도형 위, 맨 앞에 있는 도형은 무엇인가요?',
     help: '도움말',
+    language: '언어',
     privacy: '개인정보',
     imprint: '법적 고지',
     kineticAuto: '움직이는 고리가 나타나는 칸을 모두 선택하세요.',
@@ -781,6 +803,34 @@ export const locales: Record<string, Strings> = {
 };
 
 /** Returns the strings for a language code chosen by the server. */
+// Each language by its own name, in the order of SupportedLanguages.
+export const languageNames: Record<string, string> = {
+  en: 'English',
+  de: 'Deutsch',
+  fr: 'Français',
+  es: 'Español',
+  pt: 'Português',
+  it: 'Italiano',
+  nl: 'Nederlands',
+  pl: 'Polski',
+  cs: 'Čeština',
+  sv: 'Svenska',
+  ru: 'Русский',
+  uk: 'Українська',
+  tr: 'Türkçe',
+  ar: 'العربية',
+  hi: 'हिन्दी',
+  id: 'Bahasa Indonesia',
+  vi: 'Tiếng Việt',
+  zh: '简体中文',
+  'zh-TW': '繁體中文',
+  ja: '日本語',
+  ko: '한국어',
+};
+
+// Right-to-left languages, as in rtlLanguages in internal/server/lang.go.
+export const rtl = new Set(['ar']);
+
 export function strings(lang: string): Strings {
   return locales[lang] ?? locales[lang.split('-')[0]] ?? locales.en;
 }

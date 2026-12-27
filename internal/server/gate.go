@@ -50,13 +50,15 @@ type passClaims struct {
 	UA   string `json:"u"`
 }
 
-var gateText = map[string]struct{ title, intro, noscript, cont, failed string }{
+var gateText = map[string]struct{ title, intro, noscript, cont, failed, language, apply string }{
 	"en": {
 		title:    "One moment, please",
 		intro:    "This site checks that visitors are people before it shows its pages. This usually takes a few seconds and happens once per visit.",
 		noscript: "This check needs JavaScript. Please allow it for this site and reload the page.",
 		cont:     "Continue",
 		failed:   "The check did not succeed. Please try again.",
+		language: "Language",
+		apply:    "Apply",
 	},
 	"de": {
 		title:    "Einen Moment, bitte",
@@ -64,6 +66,8 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed string }{
 		noscript: "Diese Prüfung braucht JavaScript. Bitte erlaube es für diese Seite und lade sie neu.",
 		cont:     "Weiter",
 		failed:   "Die Prüfung war nicht erfolgreich. Bitte versuche es erneut.",
+		language: "Sprache",
+		apply:    "Übernehmen",
 	},
 }
 
@@ -411,7 +415,10 @@ func safeReturn(target string) string {
 }
 
 func (s *Server) renderGate(w http.ResponseWriter, r *http.Request, g *config.Gate, target string, failed bool, status int) {
-	lang := pickLanguage(r.URL.Query().Get("hl"), r.Header.Get("Accept-Language"), "")
+	// The widget speaks every supported language; the page's own text falls
+	// back to English where it has no translation.
+	widgetLang := pickLanguage(r.URL.Query().Get("hl"), r.Header.Get("Accept-Language"), "")
+	lang := widgetLang
 	t, ok := gateText[lang]
 	if !ok {
 		lang, t = "en", gateText["en"]
@@ -427,7 +434,9 @@ func (s *Server) renderGate(w http.ResponseWriter, r *http.Request, g *config.Ga
 		"Lang": lang, "Title": t.title, "Intro": t.intro, "NoScript": t.noscript, "Continue": t.cont,
 		"Failed": failed, "FailedText": t.failed, "CSS": demoStyle,
 		"Loader": g.CaptchaURL + "/v1/api.js", "SiteKey": g.SiteRef.SiteKey, "Return": target,
-		"Action": gatePrefix + "/pass", "Script": gatePrefix + "/gate.js", "HL": lang,
+		"Action": gatePrefix + "/pass", "Script": gatePrefix + "/gate.js", "HL": widgetLang,
+		"Page": gatePrefix + "/gate", "Languages": languageOptions(SupportedLanguages, widgetLang),
+		"LanguageLabel": t.language, "Apply": t.apply,
 	})
 	if err != nil {
 		slog.Debug("write gate page", "error", err)
