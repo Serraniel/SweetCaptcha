@@ -131,6 +131,9 @@ export function widgetFrame(page) {
 export async function humanClickCheckbox(page, from = [60, 60]) {
   const box = widgetFrame(page).locator('button.check');
   await box.waitFor();
+  // After a task closes, the frame shows the checkbox a moment before the host
+  // page moves the frame back inline. Aim only once it is there.
+  await page.waitForFunction(() => [...document.querySelectorAll('iframe')].every((f) => f.style.position !== 'fixed'));
   await moveLikePerson(page, from, await centre(box));
   await page.waitForTimeout(120);
   await page.mouse.down();
