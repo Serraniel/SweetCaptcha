@@ -49,6 +49,9 @@ type verifyParams struct {
 	RemoteIP    string `json:"remoteip"`
 	SiteKey     string `json:"sitekey"`
 	Idempotency string `json:"idempotency_key"`
+	// Account is an opaque key for the account the request is about, such as a
+	// keyed hash of the user name. SweetCaptcha counts verifications per key.
+	Account string `json:"account"`
 }
 
 func parseVerify(r *http.Request) (verifyParams, bool) {
@@ -62,6 +65,7 @@ func parseVerify(r *http.Request) (verifyParams, bool) {
 	p.Secret, p.Response = r.Form.Get("secret"), r.Form.Get("response")
 	p.RemoteIP, p.SiteKey = r.Form.Get("remoteip"), r.Form.Get("sitekey")
 	p.Idempotency = r.Form.Get("idempotency_key")
+	p.Account = r.Form.Get("account")
 	return p, true
 }
 
@@ -80,8 +84,9 @@ func (s *Server) lookupSecret(secret string) *config.Site {
 }
 
 type verifyOutcome struct {
-	err   verifyError
-	token tokenClaims
+	err     verifyError
+	token   tokenClaims
+	account *accountCounts
 }
 
 // verify enforces, regardless of API flavour: the secret owns the token, the
@@ -187,6 +192,9 @@ func (s *Server) siteverify(f flavor) http.HandlerFunc {
 			s.noteFailure(r, "secret")
 		}
 		if site := s.lookupSecret(p.Secret); site != nil {
+			if p.Account != "" && len(p.Account) <= maxAccountKey {
+				out.account = s.countAccount(ctx, site, p.Account)
+			}
 			if out.err == "" {
 				s.stats.Add(ctx, site.Name, stats.Verified)
 			} else {
@@ -254,6 +262,8 @@ type extension struct {
 	Reasons []string `json:"reasons"`
 	// Agent names a signed agent; set only when via is "agent".
 	Agent string `json:"agent,omitempty"`
+	// Account holds the verification counts for the account key, when sent.
+	Account *accountCounts `json:"account,omitempty"`
 }
 
 func round2(v float64) float64 { return math.Round(v*100) / 100 }
@@ -272,7 +282,7 @@ func format(f flavor, o verifyOutcome) map[string]any {
 	issued := time.Unix(t.Issued, 0).UTC()
 	out["challenge_ts"] = issued.Format(time.RFC3339)
 	out["hostname"] = t.Host
-	ext := extension{Mode: t.Mode, Via: t.Via, Score: round2(t.Score), Reasons: t.Reasons, Agent: t.Agent}
+	ext := extension{Mode: t.Mode, Via: t.Via, Score: round2(t.Score), Reasons: t.Reasons, Agent: t.Agent, Account: o.account}
 	if ext.Reasons == nil {
 		ext.Reasons = []string{}
 	}
@@ -282,6 +292,9 @@ func format(f flavor, o verifyOutcome) map[string]any {
 		out["mode"], out["via"], out["reasons"] = ext.Mode, ext.Via, ext.Reasons
 		if ext.Agent != "" {
 			out["agent"] = ext.Agent
+		}
+		if ext.Account != nil {
+			out["account"] = ext.Account
 		}
 	case flavorRecaptcha:
 		out["score"], out["action"] = ext.Score, t.Action

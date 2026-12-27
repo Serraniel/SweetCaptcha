@@ -61,6 +61,16 @@ sites:
 
 All conditions in a rule must hold. Forcing `pass` overrides every built-in check, including definitive automation markers, so match such rules narrowly. Headers can be forged, so treat a header match as a convenience, not as authentication.
 
+## Counting attempts per account
+
+On login and password-reset forms, send an `account` parameter to siteverify: an opaque key for the account the request is about, at most 256 characters. Use a keyed hash of the normalised user name (for example HMAC-SHA-256 with a secret of your own), not the name itself. The response then includes how many verifications that key had in the current 10-minute and 1-hour windows, this one included:
+
+```json
+{"success": true, "account": {"10m": 4, "1h": 9}}
+```
+
+The native endpoint returns `account` at the top level; the reCAPTCHA, hCaptcha and Turnstile endpoints put it under `sweetcaptcha`. Counting happens whenever the secret is valid, even when the token is not, and counts are returned only with a successful verification. Use them to slow down or lock an account, since solver farms and real browsers get through the check itself. If the store is unavailable, verification goes on without counts.
+
 ## Proof-of-work balancing
 
 Proof of work adds friction and shapes request rates. It does not stop a funded attacker: a native solver runs about 11 times faster than browser JavaScript, and a GPU thousands of times faster, so 1,000 base solves cost an attacker a fraction of a cent. The defaults therefore keep the base level light for people, and put the work on risky or high-volume clients. The [research notes](research/notes/pow_balancing.md) compare peer products and the economics.
