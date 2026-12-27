@@ -512,7 +512,8 @@ func (d *standard) register() ([]string, any) {
 }
 
 func (d *standard) counterNames(cfg *config.Config) []string {
-	names := make([]string, 0, len(risk.Rules))
+	names := make([]string, 0, len(risk.Rules)+len(taskCounters))
+	names = append(names, taskCounters...)
 	for _, r := range risk.Rules {
 		names = append(names, "rule_"+r.ID)
 	}
