@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.1.7...v0.2.0) (2026-12-27)
+
+
+### Features
+
+* allow paths, networks and machine tokens through a gate ([#129](https://github.com/Serraniel/SweetCaptcha/issues/129)) ([2fa3c4f](https://github.com/Serraniel/SweetCaptcha/commit/2fa3c4f713792f47d054774631ef6a3905b23a80)), refs [#115](https://github.com/Serraniel/SweetCaptcha/issues/115)
+* let signed agents through a gate with HTTP Message Signatures ([#133](https://github.com/Serraniel/SweetCaptcha/issues/133)) ([dc4935a](https://github.com/Serraniel/SweetCaptcha/commit/dc4935a08def03be06f549fc06bce57123b6dba8)), refs [#117](https://github.com/Serraniel/SweetCaptcha/issues/117)
+* let verified search engine crawlers through a gate ([#131](https://github.com/Serraniel/SweetCaptcha/issues/131)) ([f031121](https://github.com/Serraniel/SweetCaptcha/commit/f03112179bb91cf0043ab2413f6b30f6e5909ba5)), refs [#116](https://github.com/Serraniel/SweetCaptcha/issues/116)
+* let visitors choose the widget language ([#134](https://github.com/Serraniel/SweetCaptcha/issues/134)) ([39f467d](https://github.com/Serraniel/SweetCaptcha/commit/39f467dda413792d5553fb16da305fe7f747e945)), refs [#127](https://github.com/Serraniel/SweetCaptcha/issues/127)
+* protect whole sites with a gate behind the reverse proxy ([#128](https://github.com/Serraniel/SweetCaptcha/issues/128)) ([7972465](https://github.com/Serraniel/SweetCaptcha/commit/7972465b70fc478f936cdb7a9bd62999c30e0fa0))
+* score hidden-tab input, Chrome builds without H.264 and testing builds ([#132](https://github.com/Serraniel/SweetCaptcha/issues/132)) ([68e326e](https://github.com/Serraniel/SweetCaptcha/commit/68e326ed4c103c2fad79935e7bb340a375a27e0a)), refs [#119](https://github.com/Serraniel/SweetCaptcha/issues/119) [#118](https://github.com/Serraniel/SweetCaptcha/issues/118)
+
 ## [0.1.7](https://github.com/Serraniel/SweetCaptcha/compare/v0.1.6...v0.1.7) (2026-12-27)
 
 
