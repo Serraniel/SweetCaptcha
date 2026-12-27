@@ -108,14 +108,18 @@ func postJSON(t *testing.T, url string, body any, headers ...string) (*http.Resp
 	return resp, out
 }
 
-func solvePow(t *testing.T, view map[string]any) []uint32 {
+func powParams(t *testing.T, view map[string]any) pow.Params {
 	t.Helper()
 	salt, err := base64.StdEncoding.DecodeString(view["salt"].(string))
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := pow.Params{Algo: view["algo"].(string), Bits: int(view["bits"].(float64)), Count: int(view["count"].(float64)), Salt: salt}
-	nonces, err := p.Solve()
+	return pow.Params{Algo: view["algo"].(string), Bits: int(view["bits"].(float64)), Count: int(view["count"].(float64)), Salt: salt}
+}
+
+func solvePow(t *testing.T, view map[string]any) []uint32 {
+	t.Helper()
+	nonces, err := powParams(t, view).Solve()
 	if err != nil {
 		t.Fatal(err)
 	}
