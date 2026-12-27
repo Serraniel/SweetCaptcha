@@ -12,6 +12,11 @@ updates:
     commit-message: {prefix: chore, include: scope}
     groups:
       npm-dependencies: {patterns: ["*"]}
+    # The packages support Node 20 and later and CI runs Node 24: newer major
+    # versions of the Node types would allow APIs those versions lack.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   # Base images in the Dockerfile are pinned by digest.
   - package-ecosystem: docker
     directory: /
