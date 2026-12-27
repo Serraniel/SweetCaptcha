@@ -1,0 +1,197 @@
+// Accessibility runs: every path a visitor can need, completed by keyboard alone,
+// plus reduced motion, forced colours, 200% zoom and an axe-core scan of each
+// screen. These are automated checks only. They do not replace tests with
+// people who use assistive technology, which the README lists as open.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { chromium } from 'playwright-core';
+import { BASE, CHROME_UA, buildAndStart, executablePath, out, results, scenario, waitReady, widgetFrame } from './lib.mjs';
+
+const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+const FAMILIES = ['line-trace', 'gap-rings', 'rotate-match', 'kinetic', 'stack-order'];
+const key = (family) => `lab_family_${family.replace(/-/g, '_')}`;
+
+async function withContext(opts, fn) {
+  const browser = await chromium.launch({ headless: true, executablePath, channel: executablePath ? undefined : 'chromium', args: ['--disable-blink-features=AutomationControlled'] });
+  try {
+    const major = browser.version().split('.')[0];
+    // bypassCSP lets the test inject axe-core; the pages themselves are unchanged.
+    const ctx = await browser.newContext({ userAgent: CHROME_UA(major), bypassCSP: true, ...opts });
+    return await fn(await ctx.newPage());
+  } finally {
+    await browser.close();
+  }
+}
+
+// Serious and critical axe-core findings in a page or frame.
+async function axe(target, include) {
+  await target.addScriptTag({ content: axeSource });
+  const found = await target.evaluate(async (sel) => {
+    const r = await window.axe.run(sel ? document.querySelector(sel) : document, { resultTypes: ['violations'] });
+    return r.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
+  }, include ?? null);
+  return found.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}×${v.nodes}`);
+}
+
+// Describes the focused element, looking into the widget frame when it has focus.
+async function focused(page) {
+  const top = await page.evaluate(() => {
+    const a = document.activeElement;
+    return a?.tagName === 'IFRAME' ? 'IFRAME' : a ? (a.id || a.tagName) : '';
+  });
+  if (top !== 'IFRAME') return top;
+  return widgetFrame(page).evaluate(() => {
+    const a = document.activeElement;
+    if (!a) return '';
+    if (a.matches('input[type=range]')) return `range:${a.getAttribute('aria-label')}`;
+    // Two rows of a task can share labels, so the position tells controls apart.
+    const index = [...document.querySelectorAll('dialog button, dialog input, dialog select, dialog a')].indexOf(a);
+    return `${a.tagName}.${a.className}#${index}:${(a.getAttribute('aria-label') || a.textContent || '').trim().slice(0, 30)}`;
+  });
+}
+
+async function tabTo(page, test, max = 150) {
+  for (let i = 0; i < max; i++) {
+    await page.keyboard.press('Tab');
+    const f = await focused(page);
+    if (test(f)) return f;
+  }
+  throw new Error(`focus never reached the target; last: ${await focused(page)}`);
+}
+
+// Fills the demo form and sends it with the keyboard only.
+async function keyboardForm(page) {
+  await page.waitForTimeout(600);
+  await tabTo(page, (f) => f === 'name');
+  await page.keyboard.type('Keyboard Person', { delay: 110 });
+  await tabTo(page, (f) => f === 'send');
+  await page.keyboard.press('Enter');
+}
+
+async function openTaskByKeyboard(page, family) {
+  await page.goto(`${BASE}/demo/?k=${key(family)}`);
+  await keyboardForm(page);
+  const frame = () => widgetFrame(page);
+  await page.waitForFunction(() => document.querySelector('iframe'));
+  for (let i = 0; i < 100 && !(await frame()?.locator('dialog .modal-head').count().catch(() => 0)); i++) {
+    // The task may first show as a checkbox: tick it with the keyboard.
+    if (await frame()?.locator('button.check[data-task]').count().catch(() => 0)) {
+      await tabTo(page, (f) => f.startsWith('BUTTON.check'));
+      await page.keyboard.press('Space');
+    }
+    await page.waitForTimeout(200);
+  }
+  await frame().locator('dialog .modal-head').waitFor({ timeout: 5000 });
+  return frame();
+}
+
+// Every control of a task must be reachable by Tab and usable by keyboard.
+async function keyboardTask(page, family) {
+  const frame = await openTaskByKeyboard(page, family);
+  const controls = await frame.locator('dialog .choice, dialog .cell, dialog input[type=range], dialog .primary').count();
+  const seen = new Set();
+  for (let i = 0; i < controls + 12; i++) {
+    await page.keyboard.press('Tab');
+    seen.add(await focused(page));
+  }
+  const reached = [...seen].filter((f) => /choice|cell|primary|range:/.test(f)).length;
+  if (reached < controls) return { result: 'unreachable', reasons: [`${reached} of ${controls} controls reached by Tab`] };
+  // Operate the first control by keyboard and check that it reports its state.
+  const first = frame.locator('dialog .choice, dialog .cell, dialog input[type=range]').first();
+  await first.focus();
+  if (await first.evaluate((e) => e.matches('input[type=range]'))) {
+    await page.keyboard.press('ArrowRight');
+    if ((await first.inputValue()) === '0') return { result: 'slider-not-operable', reasons: [] };
+  } else {
+    await page.keyboard.press('Space');
+    if ((await first.getAttribute('aria-pressed')) !== 'true') return { result: 'choice-not-operable', reasons: [] };
+  }
+  const violations = await axe(frame);
+  return violations.length ? { result: 'axe', reasons: violations } : { result: 'keyboard-ok', reasons: [] };
+}
+
+async function run() {
+  for (const family of FAMILIES) {
+    await scenario(`Keyboard only: ${family} task, all controls reachable and operable, no serious axe findings`, 'Accessibility', 'keyboard-ok',
+      () => withContext({}, (page) => keyboardTask(page, family)));
+  }
+  await scenario('Keyboard only: the wait path from a task to a verified form', 'Accessibility', 'pass', () => withContext({}, async (page) => {
+    await openTaskByKeyboard(page, 'line-trace');
+    await tabTo(page, (f) => /can't do this task/i.test(f));
+    await page.keyboard.press('Enter');
+    // The form was sent while the task was open, so it goes through by itself
+    // once the wait is done.
+    await page.waitForURL('**/demo/verify', { timeout: 60000 });
+    const data = JSON.parse(await page.locator('#result').textContent());
+    return { result: data.success ? 'pass' : 'rejected', via: data.via, reasons: data.reasons ?? [] };
+  }));
+  await scenario('Keyboard only: the checkbox step', 'Accessibility', 'pass', () => withContext({}, async (page) => {
+    await page.goto(`${BASE}/demo/?k=lab_stepup`);
+    await keyboardForm(page);
+    await widgetFrame(page).locator('button.check').waitFor({ timeout: 20000 });
+    await tabTo(page, (f) => f.startsWith('BUTTON.check'));
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => location.pathname.includes('/demo/verify') || document.querySelector('input[name="sc-response"]')?.value, null, { timeout: 60000 });
+    if (!page.url().includes('/demo/verify')) {
+      await tabTo(page, (f) => f === 'send');
+      await page.keyboard.press('Enter');
+    }
+    await page.waitForURL('**/demo/verify', { timeout: 10000 });
+    const data = JSON.parse(await page.locator('#result').textContent());
+    return { result: data.success ? 'pass' : 'rejected', via: data.via, reasons: data.reasons ?? [] };
+  }));
+  await scenario('Reduced motion: the moving task starts still and plays on request', 'Accessibility', 'still-then-plays', () => withContext({ reducedMotion: 'reduce' }, async (page) => {
+    const frame = await openTaskByKeyboard(page, 'kinetic');
+    const film = frame.locator('.film');
+    const before = await film.evaluate((e) => getComputedStyle(e).animationPlayState);
+    await frame.locator('#motion-toggle').focus();
+    await page.keyboard.press('Space');
+    const after = await film.evaluate((e) => getComputedStyle(e).animationPlayState);
+    return { result: before === 'paused' && after === 'running' ? 'still-then-plays' : `${before}-${after}`, reasons: [] };
+  }));
+  await scenario('Forced colours: checkbox and task stay visible, no serious axe findings', 'Accessibility', 'visible', () => withContext({ forcedColors: 'active' }, async (page) => {
+    await page.goto(`${BASE}/demo/?k=lab_stepup`);
+    await keyboardForm(page);
+    const frame = widgetFrame(page);
+    await frame.locator('button.check').waitFor({ timeout: 20000 });
+    const box = await frame.locator('button.check .box').evaluate((e) => {
+      const s = getComputedStyle(e);
+      return { w: e.getBoundingClientRect().width, border: s.borderStyle !== 'none' && parseFloat(s.borderWidth) > 0 };
+    });
+    if (!box.w || !box.border) return { result: 'checkbox-invisible', reasons: [JSON.stringify(box)] };
+    const violations = [...await axe(frame), ...await axe(page, '.sweetcaptcha')];
+    return violations.length ? { result: 'axe', reasons: violations } : { result: 'visible', reasons: [] };
+  }));
+  await scenario('200% zoom: a task fits the window and every control can be reached', 'Accessibility', 'fits', () => withContext({ viewport: { width: 640, height: 400 } }, async (page) => {
+    const frame = await openTaskByKeyboard(page, 'gap-rings');
+    const box = await page.locator('iframe').boundingBox();
+    if (box.x < 0 || box.y < 0 || box.x + box.width > 640 || box.y + box.height > 400) return { result: 'outside-window', reasons: [JSON.stringify(box)] };
+    if (await frame.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)) return { result: 'horizontal-scroll', reasons: [] };
+    await tabTo(page, (f) => f.startsWith('BUTTON.primary'));
+    const inView = await frame.locator('dialog .primary').evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight;
+    });
+    return { result: inView ? 'fits' : 'submit-out-of-view', reasons: [] };
+  }));
+  await scenario('Help page: no serious axe findings', 'Accessibility', 'clean', () => withContext({}, async (page) => {
+    await page.goto(`${BASE}/v1/help?k=lab_standard&l=en`);
+    const violations = await axe(page);
+    return violations.length ? { result: 'axe', reasons: violations } : { result: 'clean', reasons: [] };
+  }));
+}
+
+const proc = buildAndStart();
+try {
+  await waitReady();
+  await run();
+} finally {
+  proc.kill();
+}
+const lines = ['# Accessibility runs', '', '| Scenario | Outcome | Expected | Notes |', '|---|---|---|---|'];
+for (const r of results) lines.push(`| ${r.name} | ${r.result} | ${r.expected} | ${[...(r.reasons ?? []), r.error ?? ''].filter(Boolean).join(' ')} |`);
+writeFileSync(join(out, 'a11y.md'), lines.join('\n') + '\n');
+const failed = results.filter((r) => !r.ok);
+console.log(failed.length ? `\n${failed.length} accessibility run(s) failed.` : '\nAccessibility runs passed.');
+process.exit(failed.length ? 1 : 0);
