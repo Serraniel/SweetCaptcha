@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Serraniel/SweetCaptcha/internal/httpsig"
 )
 
 // Gate puts whole hosts behind a check. A reverse proxy asks SweetCaptcha before
@@ -51,6 +53,9 @@ type GateAllow struct {
 	// VerifiedCrawlers names search engine crawlers that pass when their address
 	// is confirmed by reverse and forward DNS, for example [google, bing].
 	VerifiedCrawlers []string `yaml:"verified_crawlers"`
+	// SignedAgents are automated clients that identify themselves with HTTP
+	// Message Signatures, with their public keys pinned here.
+	SignedAgents []SignedAgent `yaml:"signed_agents"`
 
 	Prefixes []netip.Prefix `yaml:"-"`
 }
@@ -61,6 +66,17 @@ type GateToken struct {
 	SHA256 string `yaml:"sha256"`
 
 	Sum []byte `yaml:"-"`
+}
+
+// SignedAgent is one automated client allowed by its signing keys.
+type SignedAgent struct {
+	Name string `yaml:"name"`
+	// Agent, when set, must equal the Signature-Agent the client sends, such as
+	// https://agent.example.
+	Agent string        `yaml:"agent"`
+	Keys  []httpsig.JWK `yaml:"keys"`
+
+	Parsed map[string]httpsig.Key `yaml:"-"`
 }
 
 // GateDeny lists paths that always need a pass, even if an allow rule matches.
@@ -124,6 +140,24 @@ func (g *Gate) finishPolicy() error {
 	for _, c := range g.Allow.VerifiedCrawlers {
 		if !slices.Contains(KnownCrawlers, c) {
 			return fmt.Errorf("gate %q: unknown crawler %q; known: %s", g.Name, c, strings.Join(KnownCrawlers, ", "))
+		}
+	}
+	for i := range g.Allow.SignedAgents {
+		a := &g.Allow.SignedAgents[i]
+		if a.Name == "" || names["agent:"+a.Name] {
+			return fmt.Errorf("gate %q: every signed agent needs a unique name", g.Name)
+		}
+		names["agent:"+a.Name] = true
+		if len(a.Keys) == 0 {
+			return fmt.Errorf("gate %q: signed agent %q needs at least one key", g.Name, a.Name)
+		}
+		a.Parsed = map[string]httpsig.Key{}
+		for _, k := range a.Keys {
+			parsed, err := httpsig.ParseJWK(k)
+			if err != nil {
+				return fmt.Errorf("gate %q: signed agent %q: %w", g.Name, a.Name, err)
+			}
+			a.Parsed[parsed.ID] = parsed
 		}
 	}
 	if h := g.Allow.TokenHeader; h != "" && (!headerName.MatchString(h) || strings.EqualFold(h, "Cookie")) {
