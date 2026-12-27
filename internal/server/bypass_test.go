@@ -54,8 +54,18 @@ func TestBypassWorkFromAnotherChallenge(t *testing.T) {
 	_, ts := newTest(t, strictSite)
 	body := map[string]string{"sitekey": strictKey, "hostname": "example.com"}
 	_, a := postJSON(t, ts.URL+"/v1/challenge", body)
-	_, b := postJSON(t, ts.URL+"/v1/challenge", body)
-	if _, r := postJSON(t, ts.URL+"/v1/submit", map[string]any{"c": b["c"], "nonces": solvePow(t, a["pow"].(map[string]any))}); r["status"] == "pass" {
+	work := solvePow(t, a["pow"].(map[string]any))
+	// The test difficulty is low, so work for a can solve another challenge by
+	// chance (1 in 256 here). Draw b until it does not, so that a pass below
+	// means the work was not bound to its challenge.
+	var b map[string]any
+	for range 20 {
+		_, b = postJSON(t, ts.URL+"/v1/challenge", body)
+		if !powParams(t, b["pow"].(map[string]any)).Verify(work) {
+			break
+		}
+	}
+	if _, r := postJSON(t, ts.URL+"/v1/submit", map[string]any{"c": b["c"], "nonces": work}); r["status"] == "pass" {
 		t.Fatalf("work for one challenge redeemed another: %v", r)
 	}
 	if _, r := postJSON(t, ts.URL+"/v1/submit", map[string]any{"c": b["c"], "nonces": []uint32{}}); r["status"] == "pass" {
