@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "server"
+    "server",
+    "client"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
