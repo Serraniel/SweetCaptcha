@@ -1,0 +1,109 @@
+package config
+
+import (
+	"fmt"
+	"net/url"
+	"regexp"
+	"strings"
+	"time"
+)
+
+// Gate puts whole hosts behind a check. A reverse proxy asks SweetCaptcha before
+// each request; visitors without a valid pass see an interstitial page that runs
+// the widget of the named site, and get a pass cookie when it succeeds.
+type Gate struct {
+	Name string `yaml:"name"`
+	// Site names the site whose policy, mode and keys the interstitial uses.
+	Site string `yaml:"site"`
+	// Hosts are the protected hostnames. Each must also be allowed by the site.
+	Hosts []string `yaml:"hosts"`
+	// CaptchaURL is the public base URL of this SweetCaptcha service, from which
+	// the interstitial loads the widget, for example https://captcha.example.org.
+	CaptchaURL string `yaml:"captcha_url"`
+	// PassTTL is how long a pass cookie is valid. Default 12h.
+	PassTTL time.Duration `yaml:"pass_ttl"`
+	// BindNetwork ties a pass to the client's /24 or /48 network. Default true.
+	BindNetwork *bool `yaml:"bind_network"`
+
+	SiteRef *Site `yaml:"-"`
+}
+
+var gateName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
+
+// BindNetworkOn reports whether passes are tied to the client network.
+func (g *Gate) BindNetworkOn() bool { return g.BindNetwork == nil || *g.BindNetwork }
+
+// HostCovered reports whether host is protected by this gate. Matching follows
+// the same rules as site hostnames.
+func (g *Gate) HostCovered(host string) bool {
+	return (&Site{Hostnames: g.Hosts}).HostAllowed(stripPort(host))
+}
+
+func stripPort(host string) string {
+	if i := strings.LastIndexByte(host, ':'); i > 0 && !strings.Contains(host[i:], "]") {
+		return host[:i]
+	}
+	return host
+}
+
+func (c *Config) finishGates() error {
+	seen := map[string]bool{}
+	for i := range c.Gates {
+		g := &c.Gates[i]
+		if !gateName.MatchString(g.Name) {
+			return fmt.Errorf("gate %q: name must be lowercase letters, digits, - or _", g.Name)
+		}
+		if seen[g.Name] {
+			return fmt.Errorf("gate %q: names must be unique", g.Name)
+		}
+		seen[g.Name] = true
+		for j := range c.Sites {
+			if c.Sites[j].Name == g.Site {
+				g.SiteRef = &c.Sites[j]
+			}
+		}
+		if g.SiteRef == nil {
+			return fmt.Errorf("gate %q: unknown site %q", g.Name, g.Site)
+		}
+		if g.SiteRef.Policy.ScoreOnly {
+			return fmt.Errorf("gate %q: site %q is score_only, which never challenges; a gate needs a site that does", g.Name, g.Site)
+		}
+		if !g.SiteRef.ActionAllowed("gate") {
+			return fmt.Errorf("gate %q: site %q restricts actions; add \"gate\" to its actions", g.Name, g.Site)
+		}
+		if len(g.Hosts) == 0 {
+			return fmt.Errorf("gate %q: hosts must list at least one host", g.Name)
+		}
+		for _, h := range g.Hosts {
+			probe := strings.TrimPrefix(h, "*.")
+			if strings.HasPrefix(h, "*.") {
+				probe = "x." + probe
+			}
+			if !g.SiteRef.HostAllowed(probe) {
+				return fmt.Errorf("gate %q: host %q must also be in the hostnames of site %q", g.Name, h, g.Site)
+			}
+		}
+		u, err := url.Parse(g.CaptchaURL)
+		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || (u.Path != "" && u.Path != "/") || u.RawQuery != "" {
+			return fmt.Errorf("gate %q: captcha_url must be an http or https origin, such as https://captcha.example.org", g.Name)
+		}
+		g.CaptchaURL = u.Scheme + "://" + u.Host
+		if g.PassTTL == 0 {
+			g.PassTTL = 12 * time.Hour
+		}
+		if g.PassTTL < 5*time.Minute || g.PassTTL > 30*24*time.Hour {
+			return fmt.Errorf("gate %q: pass_ttl must be between 5m and 720h", g.Name)
+		}
+	}
+	hosts := map[string]string{}
+	for _, g := range c.Gates {
+		for _, h := range g.Hosts {
+			h = strings.ToLower(h)
+			if other, dup := hosts[h]; dup {
+				return fmt.Errorf("gates %q and %q both list host %q", other, g.Name, h)
+			}
+			hosts[h] = g.Name
+		}
+	}
+	return nil
+}

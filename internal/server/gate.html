@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{.Title}}</title>
+<style>{{.CSS}}</style>
+<script src="{{.Script}}"></script>
+<script src="{{.Loader}}" async defer></script>
+</head>
+<body><main>
+<h1>{{.Title}}</h1>
+<p>{{.Intro}}</p>
+{{if .Failed}}<p role="alert"><strong>{{.FailedText}}</strong></p>{{end}}
+<noscript><p><strong>{{.NoScript}}</strong></p></noscript>
+<form id="gate" method="post" action="{{.Action}}">
+<input type="hidden" name="r" value="{{.Return}}">
+<div class="sweetcaptcha" data-sitekey="{{.SiteKey}}" data-action="gate" data-hl="{{.HL}}" data-callback="scGatePass"></div>
+<button type="submit">{{.Continue}}</button>
+</form>
+</main></body></html>

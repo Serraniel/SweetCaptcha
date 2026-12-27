@@ -38,6 +38,7 @@ type Server struct {
 	tokBox   *seal.Box
 	puzBox   *seal.Box
 	trapBox  *seal.Box
+	passBox  *seal.Box
 	core     assets.Manifest
 	coreFS   fs.FS
 	signals  assets.Manifest
@@ -69,6 +70,9 @@ func New(cfg *config.Config, st store.Store) (*Server, error) {
 		return nil, err
 	}
 	if s.trapBox, err = seal.New(ring.Derive("trap", "")); err != nil {
+		return nil, err
+	}
+	if s.passBox, err = seal.New(ring.Derive("gate-pass", "")); err != nil {
 		return nil, err
 	}
 	for i := range cfg.Sites {
@@ -119,6 +123,7 @@ func (s *Server) routes() http.Handler {
 		mux.HandleFunc("GET /admin/{$}", s.handleAdminPage)
 		mux.HandleFunc("GET /admin/api/stats", s.requireAdmin(s.handleAdminStats))
 	}
+	s.gateRoutes(mux)
 	if s.cfg.Server.Demo {
 		s.demoRoutes(mux)
 	}
@@ -149,16 +154,8 @@ func (s *Server) handleReady(w http.ResponseWriter, r *http.Request) {
 // clientAddr returns the peer address, honouring X-Forwarded-For only when the
 // direct peer is a configured trusted proxy.
 func (s *Server) clientAddr(r *http.Request) netip.Addr {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
-	}
-	addr, err := netip.ParseAddr(host)
-	if err != nil {
-		return netip.Addr{}
-	}
-	addr = addr.Unmap()
-	if !s.trusted(addr) {
+	addr := peerAddr(r)
+	if !addr.IsValid() || !s.trusted(addr) {
 		return addr
 	}
 	parts := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
@@ -174,6 +171,19 @@ func (s *Server) clientAddr(r *http.Request) netip.Addr {
 		addr = hop
 	}
 	return addr
+}
+
+// peerAddr returns the address of the direct peer.
+func peerAddr(r *http.Request) netip.Addr {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	addr, err := netip.ParseAddr(host)
+	if err != nil {
+		return netip.Addr{}
+	}
+	return addr.Unmap()
 }
 
 func (s *Server) trusted(addr netip.Addr) bool {

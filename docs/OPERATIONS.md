@@ -122,6 +122,97 @@ Publish the port in `compose.yaml` and mount the certificate. Keep HTTP/3 off th
 
 Set `trusted_proxies` to your proxy's address. Otherwise rate limits see one client, and `X-Forwarded-For` is ignored. Set `SWEETCAPTCHA_BIND` to choose the published address.
 
+## Protecting a whole site
+
+A gate puts every page of a host behind a check, not only one form. Your reverse proxy asks SweetCaptcha before each request. A visitor without a valid pass is sent to an interstitial page, runs the normal widget once, and gets a pass cookie. Later requests are checked against that cookie without touching the store.
+
+```yaml
+gates:
+  - name: blog
+    site: blog-site            # the site whose mode, policy and keys the check uses
+    hosts: [blog.example.com]  # each must also be in that site's hostnames
+    captcha_url: https://captcha.example.com
+    pass_ttl: 12h              # 5m to 720h
+    bind_network: true         # a pass works only from the /24 or /48 that earned it
+```
+
+The site must allow the action `gate` if it restricts actions, and must not be `score_only`. Strict sites work: the interstitial then runs proof of work only.
+
+What the proxy must do:
+
+- Ask `GET /gate/auth` before each request and send `X-Forwarded-Host`, `X-Forwarded-Uri`, `X-Forwarded-Method`, `X-Forwarded-Proto` and `X-Forwarded-For`, plus the visitor's `Cookie`, `User-Agent` and `Accept` headers. These are believed only from addresses in `trusted_proxies`.
+- Route `/.sweetcaptcha/` on the protected host to SweetCaptcha, so the pass cookie belongs to that host.
+
+`/gate/auth` answers 200 when the request may pass. Otherwise it answers 302 to the interstitial for page loads, and 401 for scripts, form posts and other requests that cannot follow a redirect to an HTML page. With `?status=401` it always answers 401, which nginx needs. Every answer carries `X-SweetCaptcha-Gate` (`allow; reason=...`, `challenge` or `deny; reason=...`) for your logs. A host that no gate covers gets 403, so a proxy misconfiguration fails closed.
+
+The pass cookie is sealed, `HttpOnly`, `SameSite=Lax`, and on HTTPS `Secure` with the `__Host-` prefix. It is bound to the gate, the host and the browser's User-Agent, and by default to the client network. To revoke all passes, rotate the master key.
+
+nginx:
+
+```nginx
+location = /.sweetcaptcha-auth {
+  internal;
+  proxy_pass http://sweetcaptcha:8080/gate/auth?status=401;
+  proxy_pass_request_body off;
+  proxy_set_header Content-Length "";
+  proxy_set_header X-Forwarded-Host $host;
+  proxy_set_header X-Forwarded-Uri $request_uri;
+  proxy_set_header X-Forwarded-Method $request_method;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  proxy_set_header X-Forwarded-For $remote_addr;
+}
+location /.sweetcaptcha/ {
+  proxy_pass http://sweetcaptcha:8080;
+  proxy_set_header X-Forwarded-Host $host;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  proxy_set_header X-Forwarded-For $remote_addr;
+}
+location / {
+  auth_request /.sweetcaptcha-auth;
+  error_page 401 = @sweetcaptcha;
+  proxy_pass http://app;
+}
+# Asks again without ?status=401, so SweetCaptcha builds the redirect with the
+# return path correctly encoded.
+location @sweetcaptcha {
+  rewrite ^ /gate/auth break;
+  proxy_pass http://sweetcaptcha:8080;
+  proxy_pass_request_body off;
+  proxy_set_header Content-Length "";
+  proxy_set_header X-Forwarded-Host $host;
+  proxy_set_header X-Forwarded-Uri $request_uri;
+  proxy_set_header X-Forwarded-Method $request_method;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  proxy_set_header X-Forwarded-For $remote_addr;
+}
+```
+
+Caddy:
+
+```caddyfile
+blog.example.com {
+  handle /.sweetcaptcha/* {
+    reverse_proxy sweetcaptcha:8080
+  }
+  handle {
+    forward_auth sweetcaptcha:8080 {
+      uri /gate/auth
+    }
+    reverse_proxy app:80
+  }
+}
+```
+
+Traefik (labels on the protected service):
+
+```yaml
+- traefik.http.middlewares.sc-gate.forwardauth.address=http://sweetcaptcha:8080/gate/auth
+- traefik.http.routers.blog.middlewares=sc-gate
+# and a router for Host(`blog.example.com`) && PathPrefix(`/.sweetcaptcha/`) to SweetCaptcha
+```
+
+Visitors without JavaScript cannot pass a gate. Feeds, `robots.txt`, health checks and API clients need allow rules, which are planned in issue #115; until then, exclude those paths from the auth subrequest in the proxy.
+
 ## Security headers on your pages
 
 If your site uses a Content Security Policy, allow the captcha host in `script-src` and `frame-src`. Standard mode loads a second script from that host.

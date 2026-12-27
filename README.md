@@ -69,6 +69,8 @@ To migrate from another provider, change its base URL to your SweetCaptcha host:
 
 [Compatibility](docs/COMPATIBILITY.md) lists what is covered, what isn't, and which applications allow a custom endpoint.
 
+To protect every page of a site rather than one form, configure a gate and let your reverse proxy (nginx, Caddy or Traefik) ask SweetCaptcha before each request. Visitors pass the check once and get a pass cookie. See [Protecting a whole site](docs/OPERATIONS.md#protecting-a-whole-site).
+
 ## How a visitor is handled
 
 | Evidence | What happens | Visitor sees |
