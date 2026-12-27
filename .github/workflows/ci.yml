@@ -40,7 +40,8 @@ jobs:
           node-version: 24
       # The end-to-end test runs the packages against a real server binary.
       - run: go build -o "$RUNNER_TEMP/sweetcaptcha" ./cmd/sweetcaptcha
-      - run: npm ci --no-audit --no-fund && npm run typecheck && npm test
+      # Build first: the components type-check against the client package's declarations.
+      - run: npm ci --no-audit --no-fund && npm run build && npm run typecheck && npm test
         working-directory: packages
         env:
           SWEETCAPTCHA_BIN: ${{ runner.temp }}/sweetcaptcha
@@ -103,6 +104,12 @@ jobs:
       - run: npm run lab
         working-directory: lab
       - run: npm run a11y
+        if: success() || failure()
+        working-directory: lab
+      - run: npm ci --no-audit --no-fund && npm run build
+        if: success() || failure()
+        working-directory: packages
+      - run: npm run packages
         if: success() || failure()
         working-directory: lab
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
