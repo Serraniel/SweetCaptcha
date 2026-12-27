@@ -1,0 +1,234 @@
+package server
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Serraniel/SweetCaptcha/internal/config"
+	"github.com/Serraniel/SweetCaptcha/internal/store"
+)
+
+const gateSites = `
+  - name: gated
+    sitekey: sitekey_gated
+    secret: secret_gated_secret
+    mode: strict
+    hostnames: [blog.example.com, captcha.example.com]
+    pow: {base: {algo: sha256, bits: 4, count: 2}}
+gates:
+  - name: blog
+    site: gated
+    hosts: [blog.example.com]
+    captcha_url: https://captcha.example.com
+`
+
+func newGate(t *testing.T) (*Server, *httptest.Server) {
+	t.Helper()
+	cfg, err := config.Parse([]byte("secret:\n  master_key: " + testKey + "\nserver:\n  trusted_proxies: [10.0.0.0/8]\nsites:\n" + gateSites))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(cfg, store.NewMemory())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(s.Handler())
+	t.Cleanup(ts.Close)
+	return s, ts
+}
+
+// proxied builds a request as a reverse proxy forwards it.
+func proxied(method, target, uri string) *http.Request {
+	r := httptest.NewRequest(method, target, nil)
+	r.RemoteAddr = "10.0.0.1:4000"
+	r.Header.Set("X-Forwarded-For", "198.51.100.7")
+	r.Header.Set("X-Forwarded-Host", "blog.example.com")
+	r.Header.Set("X-Forwarded-Proto", "https")
+	r.Header.Set("X-Forwarded-Uri", uri)
+	r.Header.Set("User-Agent", "Mozilla/5.0 test")
+	return r
+}
+
+func gateToken(t *testing.T, ts *httptest.Server, host, action string) string {
+	t.Helper()
+	_, ch := postJSON(t, ts.URL+"/v1/challenge", map[string]string{"sitekey": "sitekey_gated", "hostname": host, "action": action})
+	if ch["c"] == nil {
+		t.Fatalf("no challenge: %v", ch)
+	}
+	_, res := postJSON(t, ts.URL+"/v1/submit", map[string]any{"c": ch["c"], "nonces": solvePow(t, ch["pow"].(map[string]any))})
+	if res["status"] != "pass" {
+		t.Fatalf("not passed: %v", res)
+	}
+	return res["token"].(string)
+}
+
+func serve(s *Server, r *http.Request) *httptest.ResponseRecorder {
+	w := httptest.NewRecorder()
+	s.Handler().ServeHTTP(w, r)
+	return w
+}
+
+func passCookie(t *testing.T, s *Server, ts *httptest.Server) *http.Cookie {
+	t.Helper()
+	form := url.Values{"sc-response": {gateToken(t, ts, "blog.example.com", "gate")}, "r": {"/post/1?x=2"}}
+	r := httptest.NewRequest(http.MethodPost, gatePrefix+"/pass", strings.NewReader(form.Encode()))
+	r.RemoteAddr = "10.0.0.1:4000"
+	for _, h := range [][2]string{{"X-Forwarded-For", "198.51.100.7"}, {"X-Forwarded-Host", "blog.example.com"}, {"X-Forwarded-Proto", "https"}, {"User-Agent", "Mozilla/5.0 test"}} {
+		r.Header.Set(h[0], h[1])
+	}
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := serve(s, r)
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/post/1?x=2" {
+		t.Fatalf("pass: %d %q %s", w.Code, w.Header().Get("Location"), w.Body)
+	}
+	cookies := w.Result().Cookies()
+	if len(cookies) != 1 || cookies[0].Name != passCookieSecure || !cookies[0].HttpOnly || !cookies[0].Secure || cookies[0].SameSite != http.SameSiteLaxMode {
+		t.Fatalf("cookie: %+v", cookies)
+	}
+	return cookies[0]
+}
+
+func TestGateRedirectsThenPasses(t *testing.T) {
+	s, ts := newGate(t)
+	r := proxied(http.MethodGet, "/gate/auth", "/post/1?x=2")
+	r.Header.Set("Accept", "text/html")
+	w := serve(s, r)
+	if w.Code != http.StatusFound || w.Header().Get("Location") != gatePrefix+"/gate?r=%2Fpost%2F1%3Fx%3D2" {
+		t.Fatalf("challenge: %d %q", w.Code, w.Header().Get("Location"))
+	}
+	c := passCookie(t, s, ts)
+	r = proxied(http.MethodGet, "/gate/auth", "/post/2")
+	r.AddCookie(c)
+	if w := serve(s, r); w.Code != http.StatusOK || !strings.HasPrefix(w.Header().Get(headerGate), "allow") {
+		t.Fatalf("with pass: %d %q", w.Code, w.Header().Get(headerGate))
+	}
+}
+
+func TestGatePassIsBound(t *testing.T) {
+	s, ts := newGate(t)
+	c := passCookie(t, s, ts)
+	cases := map[string]func(*http.Request){
+		"other network": func(r *http.Request) { r.Header.Set("X-Forwarded-For", "203.0.113.9") },
+		"other agent":   func(r *http.Request) { r.Header.Set("User-Agent", "curl/8") },
+		"other host":    func(r *http.Request) { r.Header.Set("X-Forwarded-Host", "captcha.example.com") },
+	}
+	for name, mutate := range cases {
+		r := proxied(http.MethodGet, "/gate/auth", "/")
+		r.Header.Set("Accept", "text/html")
+		r.AddCookie(c)
+		mutate(r)
+		if w := serve(s, r); w.Code == http.StatusOK {
+			t.Errorf("%s: pass accepted", name)
+		}
+	}
+	s.now = func() time.Time { return time.Now().Add(13 * time.Hour) }
+	r := proxied(http.MethodGet, "/gate/auth", "/")
+	r.AddCookie(c)
+	if w := serve(s, r); w.Code == http.StatusOK {
+		t.Error("expired pass accepted")
+	}
+}
+
+func TestGateRejectsWrongTokens(t *testing.T) {
+	s, ts := newGate(t)
+	for name, tok := range map[string]string{
+		"form action": gateToken(t, ts, "blog.example.com", "login"),
+		"other host":  gateToken(t, ts, "captcha.example.com", "gate"),
+		"garbage":     "x",
+	} {
+		form := url.Values{"sc-response": {tok}, "r": {"/"}}
+		r := httptest.NewRequest(http.MethodPost, gatePrefix+"/pass", strings.NewReader(form.Encode()))
+		r.RemoteAddr = "10.0.0.1:4000"
+		r.Header.Set("X-Forwarded-Host", "blog.example.com")
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		if w := serve(s, r); w.Code != http.StatusForbidden || len(w.Result().Cookies()) != 0 {
+			t.Errorf("%s: %d", name, w.Code)
+		}
+	}
+}
+
+func TestGateNonNavigationalGets401(t *testing.T) {
+	s, _ := newGate(t)
+	for name, mutate := range map[string]func(*http.Request){
+		"fetch": func(r *http.Request) { r.Header.Set("Sec-Fetch-Mode", "cors") },
+		"post":  func(r *http.Request) { r.Header.Set("X-Forwarded-Method", "POST") },
+		"json":  func(r *http.Request) { r.Header.Set("Accept", "application/json") },
+		"nginx": func(r *http.Request) { r.URL.RawQuery = "status=401" },
+	} {
+		r := proxied(http.MethodGet, "/gate/auth", "/api")
+		r.Header.Set("Accept", "text/html")
+		mutate(r)
+		if w := serve(s, r); w.Code != http.StatusUnauthorized {
+			t.Errorf("%s: %d", name, w.Code)
+		}
+	}
+}
+
+func TestGateFailsClosedAndAllowsItsOwnPages(t *testing.T) {
+	s, _ := newGate(t)
+	r := proxied(http.MethodGet, "/gate/auth", "/")
+	r.Header.Set("X-Forwarded-Host", "unknown.example.com")
+	if w := serve(s, r); w.Code != http.StatusForbidden {
+		t.Errorf("unknown host: %d", w.Code)
+	}
+	r = proxied(http.MethodGet, "/gate/auth", gatePrefix+"/gate?r=/")
+	if w := serve(s, r); w.Code != http.StatusOK {
+		t.Errorf("gate page: %d", w.Code)
+	}
+	// Forwarding headers from an untrusted peer are ignored.
+	r = proxied(http.MethodGet, "/gate/auth", gatePrefix+"/gate")
+	r.RemoteAddr = "192.0.2.1:1"
+	r.Host = "blog.example.com"
+	if w := serve(s, r); w.Code == http.StatusOK {
+		t.Error("forged forwarded URI believed")
+	}
+}
+
+func TestGatePage(t *testing.T) {
+	s, _ := newGate(t)
+	r := proxied(http.MethodGet, gatePrefix+"/gate?r=//evil.example/", "")
+	r.Header.Set("Accept-Language", "de")
+	w := serve(s, r)
+	body := w.Body.String()
+	if w.Code != http.StatusOK || !strings.Contains(body, `lang="de"`) || !strings.Contains(body, `name="r" value="/"`) {
+		t.Fatalf("page: %d %s", w.Code, body)
+	}
+	if !strings.Contains(body, `src="https://captcha.example.com/v1/api.js"`) || !strings.Contains(body, `data-action="gate"`) {
+		t.Errorf("widget missing: %s", body)
+	}
+	csp := w.Header().Get("Content-Security-Policy")
+	if !strings.Contains(csp, "frame-src https://captcha.example.com") || !strings.Contains(csp, "frame-ancestors 'none'") {
+		t.Errorf("csp: %s", csp)
+	}
+}
+
+func TestSafeReturn(t *testing.T) {
+	for in, want := range map[string]string{
+		"/a?b=c": "/a?b=c", "//evil": "/", "/\\evil": "/", "https://evil/": "/", "": "/",
+		"/.sweetcaptcha/pass": "/", "/a\r\nSet-Cookie: x": "/",
+	} {
+		if got := safeReturn(in); got != want {
+			t.Errorf("%q: %q", in, got)
+		}
+	}
+}
+
+func TestGateConfigValidation(t *testing.T) {
+	base := "secret:\n  master_key: " + testKey + "\nsites:\n" + strings.Split(gateSites, "gates:")[0]
+	for name, gates := range map[string]string{
+		"unknown site":  "gates:\n  - {name: a, site: nope, hosts: [blog.example.com], captcha_url: https://captcha.example.com}\n",
+		"host not site": "gates:\n  - {name: a, site: gated, hosts: [other.example.com], captcha_url: https://captcha.example.com}\n",
+		"bad url":       "gates:\n  - {name: a, site: gated, hosts: [blog.example.com], captcha_url: captcha.example.com}\n",
+		"path in url":   "gates:\n  - {name: a, site: gated, hosts: [blog.example.com], captcha_url: https://captcha.example.com/x}\n",
+		"short ttl":     "gates:\n  - {name: a, site: gated, hosts: [blog.example.com], captcha_url: https://captcha.example.com, pass_ttl: 1m}\n",
+		"duplicate":     "gates:\n  - {name: a, site: gated, hosts: [blog.example.com], captcha_url: https://c.example}\n  - {name: b, site: gated, hosts: [blog.example.com], captcha_url: https://c.example}\n",
+	} {
+		if _, err := config.Parse([]byte(base + gates)); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}

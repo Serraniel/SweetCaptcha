@@ -49,3 +49,11 @@ sites:
     policy:
       step_up_above: 0.001
       puzzle_above: 0.002
+
+# Put whole hosts behind a check. See "Protecting a whole site" in docs/OPERATIONS.md.
+# gates:
+#   - name: blog
+#     site: demo-strict            # whose mode and policy the check uses
+#     hosts: [blog.example.com]    # must also be in that site's hostnames
+#     captcha_url: https://captcha.example.com
+#     pass_ttl: 12h

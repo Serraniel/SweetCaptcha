@@ -38,6 +38,7 @@ type Config struct {
 	Admin  Admin  `yaml:"admin"`
 	IPData IPData `yaml:"ipdata"`
 	Sites  []Site `yaml:"sites"`
+	Gates  []Gate `yaml:"gates"`
 }
 
 // Server configures listeners.
@@ -277,7 +278,7 @@ func (c *Config) finish() error {
 		}
 		seenKey[s.SiteKey], seenSecret[s.Secret] = true, true
 	}
-	return nil
+	return c.finishGates()
 }
 
 func decodeKey(s string) ([]byte, error) {

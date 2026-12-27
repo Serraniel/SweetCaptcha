@@ -36,10 +36,14 @@ const (
 	// BindSkippedFamily counts bind_client checks skipped because the token was
 	// earned over another IP family than the one the site reported.
 	BindSkippedFamily = "bind_skipped_family"
+	// GateChallenge counts requests a gate sent to its interstitial page, and
+	// GatePass the pass cookies it issued.
+	GateChallenge = "gate_challenge"
+	GatePass      = "gate_pass"
 )
 
 // Base lists counters every edition records.
-var Base = []string{Issued, Passed, PowFailed, Replayed, RateLimit, Verified, VerifyFail, Interact, Puzzle, PuzzleOK, PuzzleFail, Wait, Deny, ShadowDiff, BindSkippedFamily}
+var Base = []string{Issued, Passed, PowFailed, Replayed, RateLimit, Verified, VerifyFail, Interact, Puzzle, PuzzleOK, PuzzleFail, Wait, Deny, ShadowDiff, BindSkippedFamily, GateChallenge, GatePass}
 
 // Recorder writes counters to a store. Failures are logged and never affect a
 // verification decision.
