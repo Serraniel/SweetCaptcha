@@ -16,6 +16,7 @@ process.removeAllListeners('warning');
 
 export const secrets = {
   lab_standard: 'lab-standard-secret-value',
+  lab_shadow: 'lab-shadow-secret-value',
   lab_strict: 'lab-strict-secret-value',
   lab_stepup: 'lab-stepup-secret-value',
   lab_puzzle: 'lab-puzzle-secret-value',

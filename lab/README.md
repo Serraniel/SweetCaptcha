@@ -35,6 +35,8 @@ Setups where real people are most often locked out. Automated rows run in `npm r
 | Brave with shields up | Manual | Pass or checkbox | Not tested yet |
 | Safari on iOS | Manual | Pass | Not tested yet |
 | Anti-fingerprinting extensions (JShelter, CanvasBlocker) | Manual | Pass or checkbox | Not tested yet |
+| Android System WebView (its own Client Hints brand, `; wv` token) | Automated, emulated in Chromium on a shadow site | No rule beyond the lab's own artefacts | Clean |
+| Android System WebView on a device, and iOS WKWebView | Manual; WKWebView cannot be emulated in Chromium, and CPU throttling does not reach the proof-of-work worker, so phone timings need a device | Pass or checkbox; proof of work within a few seconds | Not tested yet |
 | Keyboard only | Automated (`npm run a11y`) | Pass, checkbox or the wait path, by keyboard | Passes |
 | Screen reader (NVDA, VoiceOver) | Manual; axe-core covers names and roles only | Pass, or the wait path | Not tested yet |
 | Voice control answering a task (Dragon, Windows Voice Access, macOS Voice Control) | Manual | The task accepts a right answer, or the wait path. Some tools jump the pointer onto targets, which the task-input check treats like a driver | Not tested yet |
