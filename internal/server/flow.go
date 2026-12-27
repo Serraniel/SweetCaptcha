@@ -154,9 +154,12 @@ func (s *Server) handleChallenge(w http.ResponseWriter, r *http.Request) {
 	}
 	// A signed agent the site lists identifies itself instead of proving
 	// anything about being human, so it gets a token that says so.
-	if name := s.signedAgent(r, site.SignedAgents); name != "" {
+	// Over its rate limit, an agent gets the normal challenge instead.
+	if name, limited := s.signedAgent(r, "site:"+site.SiteKey, site.SignedAgents); name != "" && !limited {
 		s.issueAgentToken(w, r, site, req, name)
 		return
+	} else if limited {
+		s.stats.Add(ctx, site.Name, stats.AgentLimited)
 	}
 	// Difficulty adapts to load in both modes. It uses only the transient
 	// per-address counter and an aggregate per-site counter.
