@@ -99,7 +99,7 @@ var Rules = []Rule{
 	{"env_testing_build", GroupEnvironment, 2.0, "Client Hints name a browser testing build, which automation tools download and people rarely browse with."},
 	{"env_default_viewport", GroupEnvironment, 0.5, "The page has the exact default window size of a common automation framework. Weak, since some real windows match."},
 	{"beh_hidden_input", GroupBehaviour, 2.0, "Trusted pointer or key input arrived while the page was hidden, which a person in front of the screen cannot produce."},
-	{"obs_scroll_jump", GroupBehaviour, 0, "Observed only, with no score effect yet: large scroll jumps with no wheel, touch, key or pointer input before them."},
+	{"obs_scroll_jump", GroupBehaviour, 0, "Observed only, with no score effect: large scroll jumps with no wheel, touch, key or pointer input before them. Screen readers, voice control and scroll anchoring move pages the same way, so it is not evidence."},
 	{"obs_tor", GroupNetwork, 0, "Observed only, with no score effect: a Tor exit. Tor is not treated as evidence of a bot."},
 }
 
