@@ -59,6 +59,8 @@ curl https://captcha.example.com/v1/siteverify \
   -d secret=YOUR_SECRET -d response="$SC_RESPONSE_FIELD"
 ```
 
+For Node there is a verification helper in [packages/server](packages/server/README.md) that also checks `score` and `via`, not only `success`.
+
 To migrate from another provider, change its base URL to your SweetCaptcha host:
 
 | Provider | Script | Verify | Form field |

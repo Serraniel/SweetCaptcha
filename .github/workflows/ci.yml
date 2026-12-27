@@ -28,6 +28,23 @@ jobs:
       - run: npm test
         working-directory: web
 
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # The end-to-end test runs the packages against a real server binary.
+      - run: go build -o "$RUNNER_TEMP/sweetcaptcha" ./cmd/sweetcaptcha
+      - run: npm ci --no-audit --no-fund && npm run typecheck && npm test
+        working-directory: packages
+        env:
+          SWEETCAPTCHA_BIN: ${{ runner.temp }}/sweetcaptcha
+
   go:
     runs-on: ubuntu-latest
     # The server tests also run against Valkey, so that atomic single-use

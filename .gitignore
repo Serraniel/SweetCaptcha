@@ -7,6 +7,7 @@ config/*.yaml
 /sweetcaptcha
 /bin/
 node_modules/
+packages/*/dist/
 internal/assets/dist/core/*
 internal/assets/dist/signals/*
 !internal/assets/dist/core/.gitkeep
