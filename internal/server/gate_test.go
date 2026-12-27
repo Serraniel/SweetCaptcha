@@ -232,3 +232,22 @@ func TestGateConfigValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestGateExemptsOnlyItsOwnPages(t *testing.T) {
+	s, _ := newGate(t)
+	for uri, allow := range map[string]bool{
+		gatePrefix + "/gate?r=/": true, gatePrefix + "/gate.js": true, gatePrefix + "/pass": true,
+		gatePrefix + "/../admin": false, gatePrefix + "/other": false, gatePrefix + "/%2e%2e/admin": false,
+		gatePrefix + "//gate": false, gatePrefix + "/gate/../../admin": false,
+	} {
+		r := proxied(http.MethodGet, "/gate/auth", uri)
+		if got := serve(s, r).Code == http.StatusOK; got != allow {
+			t.Errorf("%s: allowed=%v", uri, got)
+		}
+	}
+	r := proxied(http.MethodGet, "/gate/auth", gatePrefix+"/gate")
+	r.Header.Set("X-Original-URI", "/admin")
+	if serve(s, r).Code == http.StatusOK {
+		t.Error("conflicting target headers believed")
+	}
+}

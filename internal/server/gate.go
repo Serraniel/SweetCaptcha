@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	pathpkg "path"
 	"strings"
 	"time"
 
@@ -109,13 +110,21 @@ func stripHostPort(host string) string {
 }
 
 // gateURI returns the original request target as reported by the proxy.
+// Both common header names are read. If a request carries both and they
+// disagree, one of them came from somewhere other than the proxy, so the target
+// is treated as unknown and no path rule applies.
 func (s *Server) gateURI(r *http.Request) string {
-	if s.fromProxy(r) {
-		for _, h := range []string{"X-Forwarded-Uri", "X-Original-URI"} {
-			if v := r.Header.Get(h); v != "" {
-				return v
-			}
-		}
+	if !s.fromProxy(r) {
+		return "/"
+	}
+	a, b := r.Header.Get("X-Forwarded-Uri"), r.Header.Get("X-Original-URI")
+	switch {
+	case a != "" && b != "" && a != b:
+		return ""
+	case a != "":
+		return a
+	case b != "":
+		return b
 	}
 	return "/"
 }
@@ -208,7 +217,7 @@ func (s *Server) handleGateAuth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	uri := s.gateURI(r)
-	if path := strings.SplitN(uri, "?", 2)[0]; path == gatePrefix || strings.HasPrefix(path, gatePrefix+"/") {
+	if path, canonical := canonicalPath(uri); canonical && gatePages[path] {
 		w.Header().Set(headerGate, "allow; reason=gate-page")
 		w.WriteHeader(http.StatusOK)
 		return
@@ -228,6 +237,36 @@ func (s *Server) handleGateAuth(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Location", gatePrefix+"/gate?"+url.Values{"r": {uri}}.Encode())
 	w.WriteHeader(http.StatusFound)
+}
+
+// gatePages are the interstitial's own endpoints, which must load without a pass.
+var gatePages = map[string]bool{gatePrefix + "/gate": true, gatePrefix + "/pass": true, gatePrefix + "/gate.js": true}
+
+// canonicalPath returns the decoded path of a request target and whether the
+// target was already in canonical form: no dot segments, no duplicate slashes,
+// no encoded slash, backslash or control character, and decoding changes only
+// characters that cannot change how a server maps the path.
+func canonicalPath(uri string) (string, bool) {
+	raw, _, _ := strings.Cut(uri, "?")
+	raw, _, _ = strings.Cut(raw, "#")
+	if !strings.HasPrefix(raw, "/") {
+		return "", false
+	}
+	lower := strings.ToLower(raw)
+	for _, bad := range []string{"%2f", "%5c", "%2e", "%00", "%3b", ";", "\\"} {
+		if strings.Contains(lower, bad) {
+			return "", false
+		}
+	}
+	decoded, err := url.PathUnescape(raw)
+	if err != nil || strings.ContainsAny(decoded, "\\\x00\r\n\t") {
+		return "", false
+	}
+	clean := pathpkg.Clean(decoded)
+	if strings.HasSuffix(decoded, "/") && clean != "/" {
+		clean += "/"
+	}
+	return decoded, clean == decoded
 }
 
 // safeReturn keeps the return target on the protected host: an absolute path,
