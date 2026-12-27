@@ -356,6 +356,26 @@ async function run() {
   // A user-agent switcher makes Chromium claim to be Firefox. The engine then
   // contradicts the claim, which is hard evidence: such visitors get a task, and
   // the help page tells them to turn the switcher off for the site.
+  // An app showing the widget in Android System WebView: its own Client Hints
+  // brand and the "; wv" User-Agent token. Emulated through CDP for the page,
+  // its frames and (via the context) its workers, as a real WebView would be
+  // consistent. env_software_gpu and env_default_viewport are lab artefacts.
+  await scenario('Compatibility: Android WebView profile, humanised input, scored on a shadow site', 'Compatibility', 'clean', () => withBrowser(stealth, async (b) => {
+    const wv = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP2A.240805.005; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/${major}.0.0.0 Mobile Safari/537.36`;
+    const ctx = await b.newContext({ userAgent: wv, viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    const brands = [{ brand: 'Android WebView', version: String(major) }, { brand: 'Chromium', version: String(major) }, { brand: 'Not_A Brand', version: '24' }];
+    await (await ctx.newCDPSession(page)).send('Emulation.setUserAgentOverride', {
+      userAgent: wv, acceptLanguage: 'en-US,en',
+      userAgentMetadata: { brands, fullVersionList: brands, platform: 'Android', platformVersion: '14.0.0', architecture: '', model: 'Pixel 8', mobile: true },
+    });
+    await page.goto(`${BASE}/demo/?k=lab_shadow`);
+    await humanStyleForm(page);
+    const r = await outcome(page, 'lab_shadow');
+    if (r.result !== 'pass') return r;
+    const extra = r.reasons.filter((x) => !['env_software_gpu', 'env_default_viewport'].includes(x));
+    return { result: extra.length ? 'flagged' : 'clean', score: r.score, reasons: r.reasons };
+  }));
   await scenario('Compatibility: user-agent switcher claiming Firefox', 'Compatibility', 'puzzle', () => withBrowser(
     { args: ['--disable-blink-features=AutomationControlled'] }, async (b) => {
       const ctx = await b.newContext({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0' });
