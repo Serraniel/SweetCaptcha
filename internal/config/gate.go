@@ -27,6 +27,9 @@ type Gate struct {
 	CaptchaURL string `yaml:"captcha_url"`
 	// PassTTL is how long a pass cookie is valid. Default 12h.
 	PassTTL time.Duration `yaml:"pass_ttl"`
+	// PassesValidFrom revokes every pass issued before this time, for example
+	// after an incident or a policy change. Visitors are simply checked again.
+	PassesValidFrom time.Time `yaml:"passes_valid_from"`
 	// BindNetwork ties a pass to the client's /24 or /48 network. Default true.
 	BindNetwork *bool `yaml:"bind_network"`
 

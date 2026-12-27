@@ -48,6 +48,8 @@ type passClaims struct {
 	Exp  int64  `json:"x"`
 	Net  string `json:"n,omitempty"`
 	UA   string `json:"u"`
+	// Issued is when the pass was issued, for passes_valid_from.
+	Issued int64 `json:"i,omitempty"`
 }
 
 var gateText = map[string]struct{ title, intro, noscript, cont, failed, language, apply string }{
@@ -184,6 +186,9 @@ func (s *Server) validPass(r *http.Request, g *config.Gate, host string) bool {
 			continue
 		}
 		if p.Gate != g.Name || p.Host != host || s.now().Unix() > p.Exp {
+			continue
+		}
+		if !g.PassesValidFrom.IsZero() && p.Issued < g.PassesValidFrom.Unix() {
 			continue
 		}
 		if p.UA != s.uaTag(r.UserAgent()) {
@@ -500,7 +505,7 @@ func (s *Server) handleGatePass(w http.ResponseWriter, r *http.Request) {
 	}
 	s.stats.Add(r.Context(), site.Name, stats.Verified)
 	s.stats.Add(r.Context(), site.Name, stats.GatePass)
-	p := passClaims{Gate: g.Name, Host: host, Exp: s.now().Add(g.PassTTL).Unix(), UA: s.uaTag(r.UserAgent())}
+	p := passClaims{Gate: g.Name, Host: host, Exp: s.now().Add(g.PassTTL).Unix(), UA: s.uaTag(r.UserAgent()), Issued: s.now().Unix()}
 	if g.BindNetworkOn() {
 		p.Net = s.networkPseudonym(addr)
 	}

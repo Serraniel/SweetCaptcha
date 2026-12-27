@@ -143,6 +143,7 @@ gates:
     hosts: [blog.example.com]  # each must also be in that site's hostnames
     captcha_url: https://captcha.example.com
     pass_ttl: 12h              # 5m to 720h
+    # passes_valid_from: 2026-12-28T10:00:00Z   # revoke every pass issued before this time
     bind_network: true         # a pass works only from the /24 or /48 that earned it
 ```
 

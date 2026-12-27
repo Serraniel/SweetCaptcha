@@ -369,3 +369,33 @@ func TestLanguageMenus(t *testing.T) {
 		t.Errorf("help menu: %s", b)
 	}
 }
+
+func TestGatePassesValidFrom(t *testing.T) {
+	s, ts := newGate(t)
+	old := passCookie(t, s, ts)
+	g := s.gateFor("blog.example.com")
+	g.PassesValidFrom = time.Now().Add(time.Minute)
+	s.now = func() time.Time { return time.Now().Add(2 * time.Minute) }
+	check := func(c *http.Cookie) int {
+		r := proxied(http.MethodGet, "/gate/auth", "/")
+		r.AddCookie(c)
+		return serve(s, r).Code
+	}
+	if check(old) == http.StatusOK {
+		t.Error("pass issued before passes_valid_from accepted")
+	}
+	if code := check(passCookie(t, s, ts)); code != http.StatusOK {
+		t.Errorf("new pass: %d", code)
+	}
+}
+
+func TestGatePassesValidFromConfig(t *testing.T) {
+	doc := "secret:\n  master_key: " + testKey + "\nsites:\n" + strings.Replace(gateSites, "    captcha_url: https://captcha.example.com\n", "    captcha_url: https://captcha.example.com\n    passes_valid_from: 2026-12-28T10:00:00Z\n", 1)
+	cfg, err := config.Parse([]byte(doc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.Gates[0].PassesValidFrom; !got.Equal(time.Date(2026, 12, 28, 10, 0, 0, 0, time.UTC)) {
+		t.Errorf("passes_valid_from = %v", got)
+	}
+}
