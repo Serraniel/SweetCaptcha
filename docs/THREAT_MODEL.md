@@ -19,7 +19,7 @@ This document lists the ways SweetCaptcha can be bypassed or abused, what defend
 | T1: plain HTTP client | `curl`, Python `requests` | Denied or given a puzzle |
 | T2: stock browser automation | Playwright, Puppeteer, Selenium | Denied |
 | T3: patched automation | Stealth plugins, a hidden automation flag, JavaScript patches | Mostly a puzzle |
-| T4: AI agent | Browser agents acting from screenshots or the DOM | Puzzle when it moves unnaturally. Passes when it moves like a person. |
+| T4: AI agent | Browser agents acting from screenshots or the DOM | Puzzle when it moves unnaturally, and a right answer given with driver-like input counts as wrong. Passes when it moves like a person. Agents that sign their requests can be let through by name. |
 | T5: forged protocol | A client that forges the whole signal document | Passes behind a reverse proxy. Gets the checkbox under native TLS. |
 | T6: real browser and real-looking input | Engine-patched browser, residential proxy, humanised input | Passes |
 | T7: humans | Solver farms, CAPTCHA-solving services | Passes, at a price per solve |
@@ -39,7 +39,7 @@ Each row gives the route, what defends against it today, and what is left.
 | Patch JavaScript in a real browser | Native-function, Proxy and descriptor checks; Worker and iframe comparison | Engine-level patches (Camoufox and similar) are invisible to these checks. |
 | Move and type like a person | Behaviour rules only catch crude automation | **High.** Libraries for human-like input are common. Behaviour evidence has a short shelf life. |
 | Click the checkbox with a script | Untrusted clicks and clicks with no approach path lead to a puzzle | Real input events with a curved path pass. |
-| Solve the puzzle with AI | Families aimed at AI weaknesses; one answer per puzzle; three attempts | A solver built for one family. The kinetic shapes can be recovered by comparing frames. |
+| Solve the puzzle with AI | Families aimed at AI weaknesses; one answer per puzzle; three attempts; the answer must come with plausible input (trusted events, a pointer that travels to each target, not every click on the exact centre, not machine pace) | A solver built for one family that drives a real browser with humanised input. The kinetic shapes can be recovered by comparing frames. Voice-control tools that jump the pointer may be refused and need the wait path. |
 | Guess puzzle answers | One answer per puzzle, three attempts. Per attempt: line trace and stack order 1 in 30, kinetic 1 in 511 or less, gap rings 1 in 4,095 or less | Three guesses at line trace or stack order pass about 10% of the time. That is why tasks go only to questionable clients, and why repeated attempts raise the per-address counters. |
 | Take the wait path instead of a puzzle | Only offered to clients without contradictions; at most 5 per hour per address; a minimum of 8 seconds; reported as `via: wait` | Residential proxies multiply the quota. Sites that ignore `via` accept these tokens. |
 | Pay human solvers | Optional `bind_client` | Solvers on the bot's own network, or proxied through it |
@@ -52,6 +52,7 @@ Each row gives the route, what defends against it today, and what is left.
 | Use a token on another site | Sealed site key, checked against the secret | None known |
 | Use a token for another host or action | Allow lists rechecked at verification | Only as strict as the site configures them |
 | Move a token from the solver to the attacker | Optional `bind_client` | Without `bind_client`, nothing; with it, only a farm using the same network passes. |
+| Hammer one account with fresh tokens | Optional per-account counts in siteverify (`account`) | Only if the site sends the key and acts on the counts. |
 | Collect tokens in advance | Five-minute expiry | A farm can run just in time. |
 
 ### Weak integrations
@@ -87,11 +88,21 @@ An attacker can run SweetCaptcha locally and tune their tools until they pass. T
 | 3 | **Throttle failures** on siteverify and the admin API, per address | Closes secret and token brute forcing | Small | None |
 | 4 | **Make stack order harder to guess**: ask for the back and the front shape among six | Guessing per attempt from 1 in 5 to 1 in 30 | Small | Slightly longer task |
 | 5 | **Minimum human answer time for tasks**: reject answers faster than people can give them | Catches instant automated solving | Small | Must exempt nobody, so set it conservatively |
-| 6 | **Randomise collector probes per challenge** | Forgers must run real JavaScript each time instead of replaying a template | Medium | Delays rather than prevents; makes the signal register harder to audit |
+| 6 | ~~Randomise collector probes per challenge~~ | Not adopted: results are already keyed to each challenge's nonce, so templates cannot be replayed, and an open-source forger implements every probe once (#124) | | |
 | 7 | **Signed agents (Web Bot Auth)** as a separate policy class | Legitimate agents can identify themselves | Medium | Only cooperative agents sign. |
 | 8 | **Keep the adversarial lab current** with maintained stealth tools | Shows when a rule stops working | Ongoing | Needs maintenance |
 
-Proposals 2 to 5 are implemented (issues #26, #27, #28 and #29). Proposal 1 is an operator decision, documented in [Operations](OPERATIONS.md). Proposals 6 to 8 are open for later.
+Proposals 2 to 5 are implemented (issues #26, #27, #28 and #29). Proposal 1 is an operator decision, documented in [Operations](OPERATIONS.md). Proposal 7 is implemented for gates and the widget (#133, #143), with per-agent rate limits (#156). Proposal 8 runs weekly in CI, and the lab now also replays LLM-agent input patterns and runs the gate end to end. Proposal 6 was dropped.
+
+## Whole-site gates
+
+| Route | Current defence | Residual risk |
+|---|---|---|
+| Reuse a pass from another browser or network | The pass is sealed and bound to the gate, host, a keyed User-Agent tag and, by default, the /24 or /48 network | A bot on the same network with the same User-Agent can reuse a pass until it expires; `passes_valid_from` revokes all passes at once. |
+| Reach a protected path through an allow rule | Allow paths match only canonical paths; `..`, duplicate or encoded slashes and dots, `;` and `#` never match; deny paths apply before network and agent allowances | A path rule that is broader than intended, which the operator controls. |
+| Pretend to be a search engine | Forward-confirmed reverse DNS against the crawler's own domains | None known for the listed crawlers. |
+| Replay a signed agent's request | Signatures expire within 24 hours; signatures with a nonce are accepted once | Without a nonce, a captured signature works until it expires. |
+| Bypass the proxy | Only the proxy's own configuration | A site reachable without the proxy is not protected. |
 
 ## What an operator should do
 
