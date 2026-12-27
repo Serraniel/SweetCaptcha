@@ -4,11 +4,11 @@
 //
 // A headless, CDP-driven browser cannot stand in for a real person, so passing here
 // says nothing about false positives on people. That needs testing on real devices.
-import { createHash } from 'node:crypto';
+import { createHash, createPrivateKey, generateKeyPairSync, randomUUID, sign as cryptoSign } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import { GATE, MONITOR_TOKEN, startGate } from './gate.mjs';
+import { AGENT_KEY, GATE, MONITOR_TOKEN, startGate } from './gate.mjs';
 import { BASE, CHROME_UA, TLS_BASE, agentStyleForm, bezierPath, buildAndStart, centre, executablePath, here, humanClickCheckbox, humanStyleForm, moveLikePerson, out, outcome, results, root, scenario, secrets, verify, waitReady, widgetFrame } from './lib.mjs';
 
 async function withBrowser(opts, fn) {
@@ -564,6 +564,41 @@ async function run() {
       const want = { feed: 200, privateFeed: 302, traversal: 302, encoded: 302, monitor: 200, wrongToken: 302 };
       const bad = Object.keys(want).filter((k) => got[k] !== want[k]);
       return { result: bad.length ? 'rule-broken' : 'rules-hold', reasons: bad.map((k) => `${k}=${got[k]}`) };
+    });
+    // An agent signing its requests as the webbotauth drafts describe.
+    await scenario('Gate: a signed agent is let through, a replayed or foreign signature is not, and its rate limit holds', 'Gate', 'agent-rules-hold', async () => {
+      const priv = createPrivateKey({ key: AGENT_KEY, format: 'jwk' });
+      const canon = JSON.stringify({ crv: AGENT_KEY.crv, kty: AGENT_KEY.kty, x: AGENT_KEY.x });
+      const keyid = createHash('sha256').update(canon).digest('base64url');
+      const authority = new URL(GATE).host;
+      const sign = (nonce, key = priv) => {
+        const now = Math.floor(Date.now() / 1000);
+        const agent = '"https://lab-agent.example"';
+        const params = `("@authority" "signature-agent");created=${now};expires=${now + 60};keyid="${keyid}";alg="ed25519";nonce="${nonce}";tag="web-bot-auth"`;
+        const base = `"@authority": ${authority}\n"signature-agent": ${agent}\n"@signature-params": ${params}`;
+        return { 'signature-agent': agent, 'signature-input': `sig1=${params}`, signature: `sig1=:${cryptoSign(null, Buffer.from(base), key).toString('base64')}:` };
+      };
+      const get = async (headers) => {
+        const r = await fetch(`${GATE}/docs`, { redirect: 'manual', headers: { accept: 'text/html', ...headers } });
+        return `${r.status} ${r.headers.get('x-sweetcaptcha-gate') ?? ''}`.trim();
+      };
+      const first = sign(randomUUID());
+      const got = {
+        signed: await get(first),
+        replayed: await get(first),
+        foreignKey: await get(sign(randomUUID(), generateKeyPairSync('ed25519').privateKey)),
+        unsigned: await get({}),
+      };
+      // per_minute is 5 and one request counted already; the sixth is refused.
+      for (let i = 0; i < 4; i++) got[`signed${i + 2}`] = await get(sign(randomUUID()));
+      got.overLimit = await get(sign(randomUUID()));
+      const want = {
+        signed: '200 allow; reason=agent=lab-agent', replayed: '302 challenge', foreignKey: '302 challenge', unsigned: '302 challenge',
+        signed2: '200 allow; reason=agent=lab-agent', signed5: '200 allow; reason=agent=lab-agent',
+        overLimit: '403 deny; reason=agent-limit=lab-agent',
+      };
+      const bad = Object.keys(want).filter((k) => got[k] !== want[k]);
+      return { result: bad.length ? 'agent-rule-broken' : 'agent-rules-hold', reasons: bad.map((k) => `${k}=${got[k]}`) };
     });
   } finally {
     gate.close();
