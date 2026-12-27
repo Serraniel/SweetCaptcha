@@ -8,6 +8,7 @@ import { scanArtefacts } from './artefacts.ts';
 interface Point { x: number; y: number; t: number; }
 
 const MAX_POINTS = 400;
+const DEFAULT_VIEWPORTS = new Set(['800x600', '1280x720', '1280x960']);
 const TELEPORT_PX = 40;
 
 const path: Point[] = [];
@@ -30,6 +31,14 @@ let scrolls = 0;
 let keySinceInput = 0;
 let pasteSinceInput = 0;
 let mode: 'mouse' | 'touch' | 'keyboard' | 'none' = 'none';
+// Trusted input while the page is hidden. People cannot point at or type into a
+// background tab or a minimised window; software driving the tab can.
+let hiddenInput = 0;
+// Large scroll jumps with no wheel, touch, key or pointer input shortly before:
+// script scrolling. Recorded for calibration, with no weight yet.
+let scrollJumps = 0;
+let lastInputAt = -Infinity;
+let lastScrollY = window.scrollY;
 const started = performance.now();
 const interactListeners: Array<() => void> = [];
 let interacted = false;
@@ -38,6 +47,11 @@ function touched(): void {
   if (interacted) return;
   interacted = true;
   for (const fn of interactListeners) fn();
+}
+
+function noteInput(e: Event): void {
+  lastInputAt = e.timeStamp;
+  if (e.isTrusted && document.visibilityState === 'hidden') hiddenInput++;
 }
 
 function setMode(next: 'mouse' | 'touch' | 'keyboard'): void {
@@ -65,6 +79,7 @@ document.addEventListener('pointermove', (e: PointerEvent) => {
 
 document.addEventListener('pointerdown', (e: PointerEvent) => {
   touched();
+  noteInput(e);
   if (e.pointerType !== 'mouse') {
     setMode(e.pointerType === 'touch' ? 'touch' : 'mouse');
     return;
@@ -95,6 +110,7 @@ document.addEventListener('click', (e: MouseEvent) => {
 
 document.addEventListener('keydown', (e: KeyboardEvent) => {
   touched();
+  noteInput(e);
   setMode('keyboard');
   if (e.repeat) return;
   keys++;
@@ -119,12 +135,22 @@ document.addEventListener('input', (e: Event) => {
   pasteSinceInput = 0;
 }, opts);
 
-document.addEventListener('scroll', () => {
+document.addEventListener('scroll', (e: Event) => {
   scrolls++;
+  const y = window.scrollY;
+  if (Math.abs(y - lastScrollY) > window.innerHeight * 0.9 && e.timeStamp - lastInputAt > 600) scrollJumps++;
+  lastScrollY = y;
 }, opts);
 
-document.addEventListener('wheel', touched, opts);
-document.addEventListener('touchstart', touched, opts);
+document.addEventListener('wheel', (e: WheelEvent) => {
+  touched();
+  noteInput(e);
+}, opts);
+document.addEventListener('touchstart', (e: TouchEvent) => {
+  touched();
+  noteInput(e);
+}, opts);
+document.addEventListener('touchmove', noteInput, opts);
 
 function pathFeatures(): { straightness: number; speedCv: number; dirChanges: number; sketch: string } {
   const result = { straightness: 0, speedCv: 0, dirChanges: 0, sketch: '' };
@@ -203,6 +229,11 @@ window.__sweetcaptchaPage = {
       scrolls,
       dwellMs: Math.round(performance.now() - started),
       coalescedMean: moves ? coalescedTotal / moves : 0,
+      hiddenInput,
+      scrollJumps,
+      // The default window sizes of common automation frameworks. Only this
+      // boolean leaves the page, never the size itself.
+      defaultViewport: DEFAULT_VIEWPORTS.has(`${window.innerWidth}x${window.innerHeight}`),
       ...pathFeatures(),
     };
   },

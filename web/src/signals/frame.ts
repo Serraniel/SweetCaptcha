@@ -169,14 +169,23 @@ function canvasStable(): boolean {
 async function notificationLie(): Promise<boolean> {
   if (!('Notification' in window) || !navigator.permissions) return false;
   const status = await navigator.permissions.query({ name: 'notifications' as PermissionName });
-  return Notification.permission === 'denied' && status.state === 'prompt';
+  // Both APIs describe the same permission. Real browsers keep them in step;
+  // headless and patched ones have been seen to disagree in either direction.
+  const p = Notification.permission;
+  return (p === 'denied' && status.state === 'prompt') || (p === 'default' && status.state === 'denied');
 }
 
 async function uach(): Promise<unknown> {
   const data = (navigator as Navigator & { userAgentData?: { brands: Array<{ brand: string; version: string }>; mobile: boolean; platform: string } }).userAgentData;
   if (!data) return null;
   const chromium = data.brands.find((b) => /chromium|google chrome|microsoft edge/i.test(b.brand));
-  return { chromiumMajor: chromium ? Number(chromium.version) : 0, mobile: data.mobile, platform: data.platform };
+  // The brand class only: Chrome, Edge, plain Chromium, or a testing build.
+  const names = data.brands.map((b) => b.brand);
+  const brand = names.some((b) => /for testing/i.test(b)) ? 'testing'
+    : names.some((b) => /^google chrome$/i.test(b)) ? 'chrome'
+      : names.some((b) => /^microsoft edge$/i.test(b)) ? 'edge'
+        : names.some((b) => /^chromium$/i.test(b)) ? 'chromium' : 'other';
+  return { chromiumMajor: chromium ? Number(chromium.version) : 0, mobile: data.mobile, platform: data.platform, brand };
 }
 
 // A link people never see, which assistive technology skips because it is hidden
@@ -248,6 +257,9 @@ window.__sweetcaptchaCollect = async (nonce, workerUrl, page) => {
       langs: navigator.languages?.length ?? 0,
       canvasStable: safe(canvasStable, true),
       notifLie,
+      // Whether H.264 can be played. Google Chrome and Edge always can; builds of
+      // plain Chromium often cannot.
+      h264: safe(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"') !== '', true),
       ...safe(gpu, { gpu: 'none', gpuApi: 'unknown' }),
     },
     trap: trapped,

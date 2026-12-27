@@ -17,6 +17,9 @@ It applies to **standard mode only**. Strict mode reads none of this, and the st
 - WebGL renderer, reduced to a vendor class and a graphics API class
 - Whether canvas read-back is stable (a boolean, with no image hash)
 - Notification.permission against permissions.query (a boolean)
+- Whether H.264 video can be played (a boolean), and the Client Hints brand class (Chrome, Edge, Chromium, testing build or other)
+- Whether the host page has one of three automation-default window sizes (a boolean, no dimensions)
+- Whether input arrived while the page was hidden, and how often the page scrolled far with no input before it (counts)
 - JavaScript engine family, from error stack format
 - When the checkbox is shown: whether the pointer moved to it, whether the click was real, and how soon it came (no coordinates)
 - Page interaction reduced to counts and ratios: pointer path shape, click approach, key timing without key values, paste, scroll
@@ -73,4 +76,9 @@ Weights are log-likelihood ratios: positive values raise suspicion and negative 
 | `trap_hit` | protocol | +4.0 | A control invisible to people and to assistive technology was activated. |
 | `proto_no_signals` | protocol | +5.0 | The collector did not run or returned an invalid document. |
 | `proto_too_fast` | protocol | +1.5 | Proof of work finished faster than JavaScript can run it. |
+| `codec_brand_mismatch` | consistency | +2.5 | Client Hints claim Google Chrome or Edge, which always play H.264, but H.264 is unavailable: a plain Chromium build presented as Chrome. |
+| `env_testing_build` | environment | +2.0 | Client Hints name a browser testing build, which automation tools download and people rarely browse with. |
+| `env_default_viewport` | environment | +0.5 | The page has the exact default window size of a common automation framework. Weak, since some real windows match. |
+| `beh_hidden_input` | behaviour | +2.0 | Trusted pointer or key input arrived while the page was hidden, which a person in front of the screen cannot produce. |
+| `obs_scroll_jump` | behaviour | +0.0 | Observed only, with no score effect yet: large scroll jumps with no wheel, touch, key or pointer input before them. |
 | `obs_tor` | network | +0.0 | Observed only, with no score effect: a Tor exit. Tor is not treated as evidence of a bot. |

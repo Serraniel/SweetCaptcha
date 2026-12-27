@@ -182,3 +182,36 @@ func TestParseUA(t *testing.T) {
 		t.Errorf("SecCHUAMajor = %d", got)
 	}
 }
+
+func TestCrossStreamAndBuildSignals(t *testing.T) {
+	no, yes := false, true
+	cases := map[string]struct {
+		mutate func(*Signals)
+		want   string
+		absent bool
+	}{
+		"chrome brand without h264": {func(s *Signals) { s.UACH.Brand = "chrome"; s.Device.H264 = &no }, "codec_brand_mismatch", false},
+		"chromium without h264":     {func(s *Signals) { s.UACH.Brand = "chromium"; s.Device.H264 = &no }, "codec_brand_mismatch", true},
+		"chrome with h264":          {func(s *Signals) { s.UACH.Brand = "chrome"; s.Device.H264 = &yes }, "codec_brand_mismatch", true},
+		"old collector":             {func(s *Signals) { s.UACH.Brand = "chrome" }, "codec_brand_mismatch", true},
+		"testing build":             {func(s *Signals) { s.UACH.Brand = "testing" }, "env_testing_build", false},
+		"hidden input":              {func(s *Signals) { s.Beh.HiddenInput = 1 }, "beh_hidden_input", false},
+		"scroll jumps observed":     {func(s *Signals) { s.Beh.ScrollJumps = 3 }, "obs_scroll_jump", false},
+		"one scroll jump":           {func(s *Signals) { s.Beh.ScrollJumps = 1 }, "obs_scroll_jump", true},
+		"default viewport":          {func(s *Signals) { s.Beh.DefaultViewport = true }, "env_default_viewport", false},
+	}
+	for name, c := range cases {
+		s := human(chromeUA, "n")
+		c.mutate(s)
+		r := Evaluate(Input{Signals: s, Nonce: "n", Header: header(chromeUA)})
+		if got := slices.Contains(r.Hits, c.want); got == c.absent {
+			t.Errorf("%s: hits=%v", name, r.Hits)
+		}
+	}
+	// Observed-only and weak signals must not escalate a human on their own.
+	s := human(chromeUA, "n")
+	s.Beh.ScrollJumps, s.Beh.DefaultViewport = 5, true
+	if r := Evaluate(Input{Signals: s, Nonce: "n", Header: header(chromeUA)}); P(r.LogOdds) >= 0.5 {
+		t.Errorf("weak signals escalated: p=%.2f", P(r.LogOdds))
+	}
+}
