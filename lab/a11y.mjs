@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { GATE, startGate } from './gate.mjs';
 import { BASE, CHROME_UA, buildAndStart, executablePath, out, results, scenario, waitReady, widgetFrame } from './lib.mjs';
 
 const axeSource = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -138,9 +139,12 @@ async function run() {
     const reached = await tabTo(page, (f) => f.startsWith('BUTTON.check') || page.url().includes('/demo/verify'));
     if (reached.startsWith('BUTTON.check')) await page.keyboard.press('Space');
     await page.waitForFunction(() => location.pathname.includes('/demo/verify') || document.querySelector('input[name="sc-response"]')?.value, null, { timeout: 60000 });
+    // The held submission usually goes through by itself now; send the form by
+    // keyboard only if it has not after a moment.
+    await page.waitForURL('**/demo/verify', { timeout: 3000 }).catch(() => undefined);
     if (!page.url().includes('/demo/verify')) {
-      await tabTo(page, (f) => f === 'send');
-      await page.keyboard.press('Enter');
+      const f = await tabTo(page, (x) => x === 'send' || page.url().includes('/demo/verify'));
+      if (f === 'send') await page.keyboard.press('Enter');
     }
     await page.waitForURL('**/demo/verify', { timeout: 10000 });
     const data = JSON.parse(await page.locator('#result').textContent());
@@ -180,6 +184,26 @@ async function run() {
     });
     return { result: inView ? 'fits' : 'submit-out-of-view', reasons: [] };
   }));
+  // The gate's page, with the widget held back so the page stays as a visitor
+  // first sees it. The widget's own screens are scanned above.
+  const gate = await startGate();
+  try {
+    for (const hl of ['en', 'de', 'ar']) {
+      await scenario(`Gate page (${hl}): no serious axe findings, language menu usable by keyboard`, 'Accessibility', 'clean', () => withContext({}, async (page) => {
+        await page.route('**/v1/api.js*', (route) => route.abort());
+        await page.goto(`${GATE}/.sweetcaptcha/gate?r=/docs&hl=${hl}`);
+        const violations = await axe(page);
+        if (violations.length) return { result: 'axe', reasons: violations };
+        await tabTo(page, (f) => f === 'hl');
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Enter');
+        await page.waitForLoadState();
+        return { result: new URL(page.url()).searchParams.get('r') === '/docs' ? 'clean' : 'return-path-lost', reasons: [] };
+      }));
+    }
+  } finally {
+    gate.close();
+  }
   await scenario('Help page: no serious axe findings', 'Accessibility', 'clean', () => withContext({}, async (page) => {
     await page.goto(`${BASE}/v1/help?k=lab_standard&l=en`);
     const violations = await axe(page);
