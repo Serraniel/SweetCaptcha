@@ -40,7 +40,8 @@ jobs:
           node-version: 24
       # The end-to-end test runs the packages against a real server binary.
       - run: go build -o "$RUNNER_TEMP/sweetcaptcha" ./cmd/sweetcaptcha
-      - run: npm ci --no-audit --no-fund && npm run typecheck && npm test
+      # Build first: the components type-check against the client package's declarations.
+      - run: npm ci --no-audit --no-fund && npm run build && npm run typecheck && npm test
         working-directory: packages
         env:
           SWEETCAPTCHA_BIN: ${{ runner.temp }}/sweetcaptcha
