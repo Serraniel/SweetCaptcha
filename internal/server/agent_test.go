@@ -79,7 +79,7 @@ func TestWidgetSignedAgent(t *testing.T) {
 	}
 	x := base64.RawURLEncoding.EncodeToString(pub)
 	key, _ := httpsig.ParseJWK(httpsig.JWK{Kty: "OKP", Crv: "Ed25519", X: x})
-	_, ts := newTest(t, strictSite+"    signed_agents:\n      - name: helper\n        keys: [{kty: OKP, crv: Ed25519, x: "+x+"}]\n")
+	_, ts := newTest(t, strictSite+"    signed_agents:\n      - name: helper\n        per_minute: 2\n        keys: [{kty: OKP, crv: Ed25519, x: "+x+"}]\n")
 	authority := strings.TrimPrefix(ts.URL, "http://")
 	challenge := func(sign bool, authority string) map[string]any {
 		r, _ := http.NewRequest(http.MethodPost, ts.URL+"/v1/challenge", strings.NewReader(`{"sitekey":"sitekey_strict","hostname":"example.com","action":"login"}`))
@@ -111,5 +111,45 @@ func TestWidgetSignedAgent(t *testing.T) {
 	v := verifyForm(t, ts.URL+"/v1/siteverify", url.Values{"secret": {"secret_strict_secret"}, "response": {m["token"].(string)}})
 	if v["success"] != true || v["via"] != "agent" || v["agent"] != "helper" || v["score"] != 0.0 || v["action"] != "login" {
 		t.Fatalf("siteverify: %v", v)
+	}
+	if m := challenge(true, authority); m["status"] != "pass" {
+		t.Fatalf("second request within the limit: %v", m)
+	}
+	// per_minute: 2 is used up: the agent gets an ordinary challenge.
+	if m := challenge(true, authority); m["status"] == "pass" || m["c"] == nil {
+		t.Fatalf("over the limit: %v", m)
+	}
+}
+
+func TestSignedAgentRateLimit(t *testing.T) {
+	pub, priv, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	x := base64.RawURLEncoding.EncodeToString(pub)
+	key, _ := httpsig.ParseJWK(httpsig.JWK{Kty: "OKP", Crv: "Ed25519", X: x})
+	agent := "        - name: helper\n          per_minute: 2\n          keys: [{kty: OKP, crv: Ed25519, x: " + x + "}]\n"
+	sites := strings.Replace(gatePolicySites, "      token_header: X-Gate-Token\n", "      token_header: X-Gate-Token\n      signed_agents:\n"+agent, 1)
+	cfg, err := config.Parse([]byte("secret:\n  master_key: " + testKey + "\nserver:\n  trusted_proxies: [10.0.0.0/8]\nsites:\n" + sites))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(cfg, store.NewMemory())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i <= 3; i++ {
+		r := proxied(http.MethodGet, "/gate/auth", "/post")
+		signRequest(r, priv, key.ID, "blog.example.com", `"https://agent.example"`, "", time.Now())
+		w := serve(s, r)
+		if i <= 2 && w.Code != http.StatusOK {
+			t.Fatalf("request %d within the limit: %d %q", i, w.Code, w.Header().Get(headerGate))
+		}
+		if i == 3 && (w.Code != http.StatusForbidden || w.Header().Get(headerGate) != "deny; reason=agent-limit=helper") {
+			t.Fatalf("request over the limit: %d %q", w.Code, w.Header().Get(headerGate))
+		}
+	}
+	if _, err := config.Parse([]byte("secret:\n  master_key: " + testKey + "\nsites:\n" + strings.Replace(sites, "per_minute: 2", "per_minute: -1", 1))); err == nil {
+		t.Error("negative per_minute accepted")
 	}
 }

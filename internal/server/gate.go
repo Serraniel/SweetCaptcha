@@ -234,10 +234,20 @@ func (s *Server) handleGateAuth(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	if verdict, reason := s.gatePolicy(r, g, path, canonical); verdict {
+	verdict, reason := s.gatePolicy(r, g, path, canonical)
+	if verdict {
 		s.stats.Add(r.Context(), g.SiteRef.Name, stats.GateAllow)
 		w.Header().Set(headerGate, "allow; reason="+reason)
 		w.WriteHeader(http.StatusOK)
+		return
+	}
+	// A known agent over its rate limit is refused outright: it identified
+	// itself, so a challenge it cannot solve would only waste its requests.
+	if strings.HasPrefix(reason, "agent-limit=") {
+		s.stats.Add(r.Context(), g.SiteRef.Name, stats.AgentLimited)
+		w.Header().Set(headerGate, "deny; reason="+reason)
+		w.Header().Set("Retry-After", "60")
+		http.Error(w, "rate limit for this agent reached", http.StatusForbidden)
 		return
 	}
 	if s.validPass(r, g, host) {
@@ -276,7 +286,9 @@ func (s *Server) gatePolicy(r *http.Request, g *config.Gate, path string, canoni
 	} else if config.PathMatch(g.Deny.Paths, path) {
 		return false, ""
 	}
-	if name := s.signedAgent(r, g.Allow.SignedAgents); name != "" {
+	if name, limited := s.signedAgent(r, "gate:"+g.Name, g.Allow.SignedAgents); limited {
+		return false, "agent-limit=" + name
+	} else if name != "" {
 		return true, "agent=" + name
 	}
 	if addr := s.clientAddr(r); addr.IsValid() {
@@ -298,9 +310,12 @@ func (s *Server) gatePolicy(r *http.Request, g *config.Gate, path string, canoni
 // signedAgent returns the name of the configured agent whose key signed the
 // request, if any. Deny paths apply before this, so a signed agent is treated as
 // a known, cooperative client, not as an operator credential.
-func (s *Server) signedAgent(r *http.Request, agents []config.SignedAgent) string {
+//
+// limited reports that the agent is over its per_minute limit within scope (a
+// gate or a site); name is set then too.
+func (s *Server) signedAgent(r *http.Request, scope string, agents []config.SignedAgent) (name string, limited bool) {
 	if len(agents) == 0 || r.Header.Get("Signature-Input") == "" {
-		return ""
+		return "", false
 	}
 	req := httpsig.Request{
 		Authority: s.requestAuthority(r), SignatureAgent: r.Header.Get("Signature-Agent"),
@@ -319,12 +334,18 @@ func (s *Server) signedAgent(r *http.Request, agents []config.SignedAgent) strin
 			m.Write([]byte(res.KeyID + "\x00" + res.Nonce))
 			fresh, err := s.store.SetNX(r.Context(), "wba:"+base64.RawURLEncoding.EncodeToString(m.Sum(nil)[:16]), "1", time.Until(res.Expires)+time.Minute)
 			if err != nil || !fresh {
-				return ""
+				return "", false
 			}
 		}
-		return a.Name
+		if a.PerMinute > 0 {
+			n, err := s.store.Incr(r.Context(), "agr:"+scope+":"+a.Name, 1, time.Minute)
+			if err != nil || n > int64(a.PerMinute) {
+				return a.Name, true
+			}
+		}
+		return a.Name, false
 	}
-	return ""
+	return "", false
 }
 
 // requestAuthority is the host and port the client addressed, which a signature
