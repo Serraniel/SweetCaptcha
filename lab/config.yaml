@@ -2,6 +2,9 @@
 server:
   listen: "127.0.0.1:18080"
   demo: true
+  # Only the lab's gate proxy, which connects from this address. Plain lab
+  # clients use 127.0.0.1 and are never treated as proxied.
+  trusted_proxies: [127.0.0.2/32]
   tls:
     listen: "127.0.0.1:18443"
     cert_file: lab/out/cert.pem
@@ -90,6 +93,13 @@ sites:
     puzzles: [stack-order]
     pow: {wait: {algo: sha256, bits: 14, count: 8}, wait_min_duration: 3s}
     limits: {soft_per_minute: 100000, hard_per_minute: 1000000, network_memory: false}
+  # Behind the lab's gate (gates below).
+  - name: lab-gated
+    sitekey: lab_gated
+    secret: lab-gated-secret-value
+    mode: strict
+    hostnames: [localhost]
+    limits: {soft_per_minute: 100000, hard_per_minute: 1000000, network_memory: false}
   # Remembers hard failures per network, to show the effect in one scenario. The
   # other sites turn it off, because every lab scenario shares one address.
   - name: lab-network-memory
@@ -128,3 +138,13 @@ sites:
     hostnames: [localhost]
     limits: {soft_per_minute: 100000, hard_per_minute: 1000000}
     pow: {base: {algo: scrypt, bits: 4, count: 16}}
+gates:
+  - name: lab-gate
+    site: lab-gated
+    hosts: [localhost]
+    captcha_url: http://localhost:18080
+    allow:
+      paths: [/feed/]
+      tokens: [{name: lab-monitor, sha256: 1fa4121222eb55808e5ec4f694f1126ebb08dabda70c53826d9416f0ba1d72a5}]
+    deny:
+      paths: [/feed/private/]

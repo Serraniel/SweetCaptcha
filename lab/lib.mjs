@@ -23,6 +23,10 @@ export const secrets = {
 };
 
 export function buildAndStart() {
+  // A server left running from an earlier run would answer instead of the one
+  // built here, and the lab would test stale code.
+  const busy = spawnSync('curl', ['-s', '-o', '/dev/null', '--max-time', '1', `${BASE}/healthz`]);
+  if (busy.status === 0) throw new Error(`${BASE} is already in use; stop the old lab server first`);
   if (!existsSync(join(out, 'cert.pem'))) {
     const r = spawnSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes',
       '-keyout', join(out, 'key.pem'), '-out', join(out, 'cert.pem'), '-days', '30', '-subj', '/CN=localhost',

@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { GATE, MONITOR_TOKEN, startGate } from './gate.mjs';
 import { BASE, CHROME_UA, TLS_BASE, agentStyleForm, bezierPath, buildAndStart, centre, executablePath, here, humanClickCheckbox, humanStyleForm, moveLikePerson, out, outcome, results, root, scenario, secrets, verify, waitReady, widgetFrame } from './lib.mjs';
 
 async function withBrowser(opts, fn) {
@@ -498,6 +499,55 @@ async function run() {
       const bad = (r.reasons ?? []).filter((x) => x.startsWith('net_tls'));
       return { ...r, result: r.result === 'pass' && !bad.length ? 'clean' : `flagged-${r.result}` };
     }));
+
+  // A whole site behind the gate, through a forward-auth proxy.
+  const gate = await startGate();
+  try {
+    await scenario('Gate: a browser is sent to the check, passes, and returns to the page it asked for', 'Gate', 'pass', () => withBrowser({}, async (b) => {
+      const ctx = await b.newContext({ userAgent: ua });
+      const page = await ctx.newPage();
+      await page.goto(`${GATE}/docs/page?a=1&b=two`);
+      const challenged = page.url().includes('/.sweetcaptcha/gate');
+      await page.waitForURL(`${GATE}/docs/page?a=1&b=two`, { timeout: 45000 });
+      const cookie = (await ctx.cookies()).find((c) => c.name === 'sc-pass');
+      await page.goto(`${GATE}/other`);
+      const direct = page.url() === `${GATE}/other` && (await page.locator('h1').textContent()) === 'Protected page';
+      if (!challenged) return { result: 'not-challenged', reasons: [] };
+      if (!cookie?.httpOnly || cookie.sameSite !== 'Lax') return { result: 'weak-cookie', reasons: [JSON.stringify(cookie)] };
+      return { result: direct ? 'pass' : 'challenged-again', reasons: [] };
+    }));
+    await scenario('Gate: a pass copied to another browser does not work', 'Gate', 'refused', () => withBrowser({}, async (b) => {
+      const ctx = await b.newContext({ userAgent: ua });
+      const page = await ctx.newPage();
+      await page.goto(`${GATE}/`);
+      await page.waitForURL(`${GATE}/`, { timeout: 45000 });
+      const pass = (await ctx.cookies()).find((c) => c.name === 'sc-pass');
+      const r = await fetch(`${GATE}/`, { redirect: 'manual', headers: { cookie: `sc-pass=${pass.value}`, accept: 'text/html', 'user-agent': 'curl/8.11' } });
+      return { result: r.status === 302 ? 'refused' : `status-${r.status}`, reasons: [] };
+    }));
+    await scenario('Gate: HTTP clients get a redirect for pages and 401 for API calls', 'Gate', 'challenged', async () => {
+      const page = await fetch(`${GATE}/x`, { redirect: 'manual', headers: { accept: 'text/html' } });
+      const api = await fetch(`${GATE}/api/x`, { redirect: 'manual', headers: { accept: 'application/json' } });
+      const ok = page.status === 302 && page.headers.get('location')?.includes('/.sweetcaptcha/gate') && api.status === 401;
+      return { result: ok ? 'challenged' : `${page.status}-${api.status}`, reasons: [] };
+    });
+    await scenario('Gate: allow rules for feeds and a monitor token, a deny path, and path tricks', 'Gate', 'rules-hold', async () => {
+      const get = async (path, headers = {}) => (await fetch(`${GATE}${path}`, { redirect: 'manual', headers: { accept: 'text/html', ...headers } })).status;
+      const got = {
+        feed: await get('/feed/rss.xml'),
+        privateFeed: await get('/feed/private/x'),
+        traversal: await get('/feed/../admin'),
+        encoded: await get('/feed/%2e%2e/admin'),
+        monitor: await get('/admin', { authorization: `Bearer ${MONITOR_TOKEN}` }),
+        wrongToken: await get('/admin', { authorization: 'Bearer sct_wrong' }),
+      };
+      const want = { feed: 200, privateFeed: 302, traversal: 302, encoded: 302, monitor: 200, wrongToken: 302 };
+      const bad = Object.keys(want).filter((k) => got[k] !== want[k]);
+      return { result: bad.length ? 'rule-broken' : 'rules-hold', reasons: bad.map((k) => `${k}=${got[k]}`) };
+    });
+  } finally {
+    gate.close();
+  }
 
   return { major };
 }
