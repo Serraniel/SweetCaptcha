@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.4.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.3.0...v0.4.0) (2026-12-27)
+
+
+### Features
+
+* cap requests per signed agent ([#156](https://github.com/Serraniel/SweetCaptcha/issues/156)) ([023be27](https://github.com/Serraniel/SweetCaptcha/commit/023be275dbdbd65bc6b4ad01012c73de7e742de4)), refs [#155](https://github.com/Serraniel/SweetCaptcha/issues/155)
+* let operators revoke a gate's passes ([#161](https://github.com/Serraniel/SweetCaptcha/issues/161)) ([cb3b1a4](https://github.com/Serraniel/SweetCaptcha/commit/cb3b1a487c0d8ad559b051abb7b2c2d7914f045c)), refs [#160](https://github.com/Serraniel/SweetCaptcha/issues/160)
+
+
+### Bug Fixes
+
+* show task-answer counters on the admin page ([#159](https://github.com/Serraniel/SweetCaptcha/issues/159)) ([812723a](https://github.com/Serraniel/SweetCaptcha/commit/812723a05f20f62278fe642613a52eb43f4616c0)), refs [#158](https://github.com/Serraniel/SweetCaptcha/issues/158)
+
+
+### Documentation
+
+* bring the threat model up to date ([#165](https://github.com/Serraniel/SweetCaptcha/issues/165)) ([b34f5fb](https://github.com/Serraniel/SweetCaptcha/commit/b34f5fb627b2b44e0109cb2c1881dd616ec463db))
+* note that the lab cannot test input to hidden tabs ([#157](https://github.com/Serraniel/SweetCaptcha/issues/157)) ([dcaccd3](https://github.com/Serraniel/SweetCaptcha/commit/dcaccd3591ecb498a9a49bad422305d47135014c)), refs [#120](https://github.com/Serraniel/SweetCaptcha/issues/120)
+
 ## [0.3.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.2.0...v0.3.0) (2026-12-27)
 
 
