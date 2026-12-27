@@ -7,6 +7,7 @@ These scripts run the real binary against real Chromium. None involves real peop
 | `npm run lab` | Regression suite: one scenario per attacker tier and mechanism, with expected outcomes. Runs in CI on every change. | Any outcome that differs from the expectation |
 | `npm run bench` | Proof-of-work solve times: the browser widget against a native solver, per level. Writes `docs/BENCHMARKS.md` with `LAB_REPORT`. | Never; it measures |
 | `npm run a11y` | Accessibility: every task family, the checkbox and the wait path completed by keyboard alone; reduced motion; forced colours; 200% zoom; axe-core on each screen and the help page. Runs in CI on every change. | A path that cannot be completed by keyboard, or a serious or critical axe-core finding |
+| `npm run packages` | The npm packages in `packages/`: each framework component bundled into a small app on its own origin, in Chromium under StrictMode, and its tokens verified with the Node helper. Needs `npm ci && npm run build` in `packages/`. Runs in CI on every change. | A token that does not verify, or a widget leaked on mount, re-render or unmount |
 | `npm run adversarial` | Maintained evasion tools (Patchright, rebrowser-playwright, puppeteer-extra stealth) with agent-style and humanised input. Runs weekly in CI. | Only a crash: outcomes are reported, not asserted |
 
 Set `LAB_CHROMIUM` to a Chromium binary, or install one with `npx playwright-core install chromium`. Set `LAB_REPORT` to write the results somewhere other than `out/`.

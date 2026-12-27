@@ -4,7 +4,8 @@
   "type": "module",
   "workspaces": [
     "server",
-    "client"
+    "client",
+    "react"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
@@ -13,6 +14,9 @@
   },
   "devDependencies": {
     "@types/node": "24.19.5",
-    "typescript": "7.1.2"
+    "typescript": "7.1.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@types/react": "19.3.4"
   }
 }
