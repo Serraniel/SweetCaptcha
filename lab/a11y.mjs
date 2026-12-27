@@ -52,12 +52,15 @@ async function focused(page) {
 }
 
 async function tabTo(page, test, max = 150) {
+  const seen = new Set();
   for (let i = 0; i < max; i++) {
     await page.keyboard.press('Tab');
     const f = await focused(page);
     if (test(f)) return f;
+    seen.add(f.slice(0, 24));
   }
-  throw new Error(`focus never reached the target; last: ${await focused(page)}`);
+  const frame = await widgetFrame(page)?.locator('#root').innerText().catch(() => '') ?? 'no frame';
+  throw new Error(`focus never reached the target at ${new URL(page.url()).pathname}; widget: ${frame.replace(/\s+/g, ' ').slice(0, 80)}; stops: ${[...seen].join(', ').slice(0, 200)}`);
 }
 
 // Fills the demo form and sends it with the keyboard only.
@@ -130,8 +133,10 @@ async function run() {
     await page.goto(`${BASE}/demo/?k=lab_stepup`);
     await keyboardForm(page);
     await widgetFrame(page).locator('button.check').waitFor({ timeout: 20000 });
-    await tabTo(page, (f) => f.startsWith('BUTTON.check'));
-    await page.keyboard.press('Space');
+    // The form was sent before the checkbox appeared, so it may go through by
+    // itself once verification completes; stop tabbing if it has.
+    const reached = await tabTo(page, (f) => f.startsWith('BUTTON.check') || page.url().includes('/demo/verify'));
+    if (reached.startsWith('BUTTON.check')) await page.keyboard.press('Space');
     await page.waitForFunction(() => location.pathname.includes('/demo/verify') || document.querySelector('input[name="sc-response"]')?.value, null, { timeout: 60000 });
     if (!page.url().includes('/demo/verify')) {
       await tabTo(page, (f) => f === 'send');
