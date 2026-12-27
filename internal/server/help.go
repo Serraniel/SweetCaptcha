@@ -11,8 +11,8 @@ import (
 // advice without describing what the detection looks at. Other languages fall
 // back to English.
 var helpText = map[string]struct {
-	title, intro, back string
-	tips               []string
+	title, intro, back, language, apply string
+	tips                                []string
 }{
 	"en": {
 		title: "Verification help",
@@ -24,7 +24,9 @@ var helpText = map[string]struct {
 			"Reload the page and try again, or try another browser.",
 			"If none of this works, contact the site.",
 		},
-		back: "Contact the site",
+		back:     "Contact the site",
+		language: "Language",
+		apply:    "Apply",
 	},
 	"de": {
 		title: "Hilfe zur Überprüfung",
@@ -36,7 +38,9 @@ var helpText = map[string]struct {
 			"Lade die Seite neu und versuche es erneut, oder nutze einen anderen Browser.",
 			"Wenn nichts davon hilft, kontaktiere die Seite.",
 		},
-		back: "Seite kontaktieren",
+		back:     "Seite kontaktieren",
+		language: "Sprache",
+		apply:    "Übernehmen",
 	},
 }
 
@@ -61,10 +65,21 @@ func (s *Server) handleHelp(w http.ResponseWriter, r *http.Request) {
 	if support != "" {
 		b.WriteString(`<p><a href="` + html.EscapeString(support) + `" rel="noopener">` + html.EscapeString(t.back) + `</a></p>`)
 	}
+	// Only languages the help text exists in are offered here.
+	b.WriteString(`<form method="get" action="/v1/help"><input type="hidden" name="k" value="` + html.EscapeString(r.URL.Query().Get("k")) +
+		`"><label for="l">` + html.EscapeString(t.language) + `</label> <select id="l" name="l">`)
+	for _, o := range languageOptions([]string{"en", "de"}, lang) {
+		sel := ""
+		if o.Selected {
+			sel = " selected"
+		}
+		b.WriteString(`<option value="` + o.Code + `" lang="` + o.Code + `"` + sel + `>` + html.EscapeString(o.Name) + `</option>`)
+	}
+	b.WriteString(`</select> <button type="submit">` + html.EscapeString(t.apply) + `</button></form>`)
 	b.WriteString(`</main>`)
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 	h.Set("X-Robots-Tag", "noindex, nofollow")
 	h.Set("Cache-Control", "public, max-age=3600")
 	h.Set("Vary", "Accept-Language")

@@ -15,6 +15,29 @@ var SupportedLanguages = []string{
 
 var rtlLanguages = map[string]bool{"ar": true}
 
+// languageNames gives each supported language by its own name, for the language
+// menus on the help and gate pages. web/src/frame/i18n.ts has the same list.
+var languageNames = map[string]string{
+	"en": "English", "de": "Deutsch", "fr": "Français", "es": "Español", "pt": "Português", "it": "Italiano",
+	"nl": "Nederlands", "pl": "Polski", "cs": "Čeština", "sv": "Svenska", "ru": "Русский", "uk": "Українська",
+	"tr": "Türkçe", "ar": "العربية", "hi": "हिन्दी", "id": "Bahasa Indonesia", "vi": "Tiếng Việt", "zh": "简体中文",
+	"zh-TW": "繁體中文", "ja": "日本語", "ko": "한국어",
+}
+
+type languageOption struct {
+	Code, Name string
+	Selected   bool
+}
+
+// languageOptions lists codes in order, marking current.
+func languageOptions(codes []string, current string) []languageOption {
+	out := make([]languageOption, 0, len(codes))
+	for _, c := range codes {
+		out = append(out, languageOption{Code: c, Name: languageNames[c], Selected: c == current})
+	}
+	return out
+}
+
 // supported normalises a language tag to a supported code, or returns "".
 func supported(tag string) string {
 	tag = strings.TrimSpace(strings.ReplaceAll(tag, "_", "-"))
