@@ -124,6 +124,7 @@ Everything is processed on your server. Signals are reduced in the browser where
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Operations](docs/OPERATIONS.md)
+- [Use cases](docs/USE_CASES.md): login, sign-up, single-page apps, mobile apps, feeds, agents, whole sites
 - [Privacy](docs/PRIVACY.md)
 - [Compatibility](docs/COMPATIBILITY.md)
 - [Threat model](docs/THREAT_MODEL.md)
