@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/Serraniel/SweetCaptcha/internal/config"
+	"github.com/Serraniel/SweetCaptcha/internal/httpsig"
 	"github.com/Serraniel/SweetCaptcha/internal/stats"
 )
 
@@ -266,6 +267,9 @@ func (s *Server) gatePolicy(r *http.Request, g *config.Gate, path string, canoni
 	} else if config.PathMatch(g.Deny.Paths, path) {
 		return false, ""
 	}
+	if name := s.signedAgent(r, g); name != "" {
+		return true, "agent=" + name
+	}
 	if addr := s.clientAddr(r); addr.IsValid() {
 		for _, p := range g.Allow.Prefixes {
 			if p.Contains(addr) {
@@ -280,6 +284,50 @@ func (s *Server) gatePolicy(r *http.Request, g *config.Gate, path string, canoni
 		return true, "crawler=" + c.Name
 	}
 	return false, ""
+}
+
+// signedAgent returns the name of the configured agent whose key signed the
+// request, if any. Deny paths apply before this, so a signed agent is treated as
+// a known, cooperative client, not as an operator credential.
+func (s *Server) signedAgent(r *http.Request, g *config.Gate) string {
+	if len(g.Allow.SignedAgents) == 0 || r.Header.Get("Signature-Input") == "" {
+		return ""
+	}
+	req := httpsig.Request{
+		Authority: s.gateAuthority(r), SignatureAgent: r.Header.Get("Signature-Agent"),
+		SignatureInput: r.Header.Get("Signature-Input"), Signature: r.Header.Get("Signature"),
+	}
+	for _, a := range g.Allow.SignedAgents {
+		res, err := httpsig.Verify(req, a.Parsed, s.now())
+		if err != nil {
+			continue
+		}
+		if a.Agent != "" && strings.Trim(strings.TrimSpace(req.SignatureAgent), `"`) != a.Agent {
+			continue
+		}
+		if res.Nonce != "" {
+			m := hmac.New(sha256.New, s.ring.Derive("agent-nonce", ""))
+			m.Write([]byte(res.KeyID + "\x00" + res.Nonce))
+			fresh, err := s.store.SetNX(r.Context(), "wba:"+base64.RawURLEncoding.EncodeToString(m.Sum(nil)[:16]), "1", time.Until(res.Expires)+time.Minute)
+			if err != nil || !fresh {
+				return ""
+			}
+		}
+		return a.Name
+	}
+	return ""
+}
+
+// gateAuthority is the host and port the client addressed, which a signature
+// covers as @authority.
+func (s *Server) gateAuthority(r *http.Request) string {
+	host := r.Host
+	if s.fromProxy(r) {
+		if fh := r.Header.Get("X-Forwarded-Host"); fh != "" {
+			host = strings.TrimSpace(strings.Split(fh, ",")[0])
+		}
+	}
+	return strings.ToLower(host)
 }
 
 // gatePages are the interstitial's own endpoints, which must load without a pass.

@@ -222,11 +222,17 @@ Visitors without JavaScript cannot pass a gate, so let through what is meant to 
           sha256: 4c1f...              # from: sweetcaptcha token
       token_header: X-Gate-Token       # optional second header, for clients that use Authorization upstream
       verified_crawlers: [google, bing] # also apple, yandex, baidu
+      signed_agents:                   # clients that sign requests (HTTP Message Signatures)
+        - name: research-agent
+          agent: https://agent.example # optional: required Signature-Agent value
+          keys: [{kty: OKP, crv: Ed25519, x: "base64url public key"}]
     deny:
       paths: [/wp-login.php, /admin/]  # always need a pass or a machine token
 ```
 
 Verified crawlers pass when their User-Agent claims a listed crawler and their address is confirmed by DNS the way the search engines document it: the reverse lookup must name a host in the engine's domain, and that host must resolve back to the same address. Results are cached for a day (failures for an hour) under a keyed pseudonym of the address. A crawler User-Agent that fails the check is treated like any other visitor. This needs DNS from the SweetCaptcha container; without it, crawlers are simply challenged.
+
+Signed agents follow the IETF webbotauth drafts: the client signs `@authority` (and `Signature-Agent` when it sends one) with Ed25519 under RFC 9421, tags the signature `web-bot-auth`, and names the key by its JWK thumbprint. Keys are pinned in the configuration; take them from the agent operator's key directory (`/.well-known/http-message-signatures-directory` on the `Signature-Agent` origin) after checking them. SweetCaptcha does not fetch directories itself. Signatures may be valid for at most 24 hours, and a signature with a `nonce` is accepted once. Deny paths still apply to signed agents. Signatures cover the host and port the client used, so pass that in `X-Forwarded-Host` (in nginx, `$http_host` rather than `$host` when the site runs on a non-default port).
 
 `sweetcaptcha token` prints a new token and its hash. Only the hash goes into the configuration; give the token to the client. A machine token passes everywhere, including denied paths. Deny paths apply to allowed networks too, so an office network still needs a pass for `/admin/`. Path rules apply only to canonical paths: a target with `..` segments, duplicate slashes, encoded slashes or dots, or `;` parameters never matches an allow path, because the upstream might map it to another path. The rule that let a request through is named in `X-SweetCaptcha-Gate`, for example `allow; reason=token=uptime-monitor`, and counted as `gate_allow`.
 
