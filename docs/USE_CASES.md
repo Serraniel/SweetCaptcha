@@ -6,9 +6,9 @@ What SweetCaptcha covers for common kinds of site, which settings to use, and wh
 
 **Covers:** credential stuffing and reset-mail flooding from commodity bots, which have to solve a check per attempt.
 
-**Settings:** a short `token_ttl` (the default 5 minutes is fine), an `action` per form (`login`, `reset`) so a token from one form is useless on the other, and `policy.bind_client` with `remoteip` sent to siteverify, so tokens bought from a solver farm don't work elsewhere.
+**Settings:** an `account` key sent to siteverify, a short `token_ttl` (the default 5 minutes is fine), an `action` per form (`login`, `reset`) so a token from one form is useless on the other, and `policy.bind_client` with `remoteip` sent to siteverify, so tokens bought from a solver farm don't work elsewhere.
 
-**Still needed:** per-account limits and lockout with back-off (#145 proposes counts in siteverify to help), because an attacker with real browsers or a solver farm still gets through at a cost. A reset endpoint must answer the same way whether or not the account exists. Don't put the check in front of a second factor; the account is already identified by then.
+**Still needed:** per-account limits and lockout with back-off ([per-account counts](OPERATIONS.md#counting-attempts-per-account) in siteverify help), because an attacker with real browsers or a solver farm still gets through at a cost. A reset endpoint must answer the same way whether or not the account exists. Don't put the check in front of a second factor; the account is already identified by then.
 
 ## Sign-up and comment spam
 

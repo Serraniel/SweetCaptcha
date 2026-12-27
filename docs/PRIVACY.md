@@ -47,6 +47,8 @@ The strict mode argument, that a proof-of-work solution isn't "information store
 | Reason codes inside a token | Until the token expires |
 | Aggregate counters | 35 days, counts only |
 
+In both modes, a site that sends an `account` key to siteverify gets verification counts for that key. SweetCaptcha keeps only a keyed hash of the key, per site, for 10 minutes and for 1 hour, as counts. The key comes from your backend, not from the visitor's device; send a keyed hash of the user name, never the name or an email address.
+
 These periods are engineering choices. No regulator prescribes them. Hashed signals remain pseudonymous personal data for an operator who holds the key, so "anonymous" is the wrong word.
 
 ## Your obligations as operator
