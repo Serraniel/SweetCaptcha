@@ -3,6 +3,7 @@ package server
 import (
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/subtle"
 	_ "embed"
 	"encoding/base64"
 	"html/template"
@@ -217,8 +218,15 @@ func (s *Server) handleGateAuth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	uri := s.gateURI(r)
-	if path, canonical := canonicalPath(uri); canonical && gatePages[path] {
+	path, canonical := canonicalPath(uri)
+	if canonical && gatePages[path] {
 		w.Header().Set(headerGate, "allow; reason=gate-page")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	if verdict, reason := s.gatePolicy(r, g, path, canonical); verdict {
+		s.stats.Add(r.Context(), g.SiteRef.Name, stats.GateAllow)
+		w.Header().Set(headerGate, "allow; reason="+reason)
 		w.WriteHeader(http.StatusOK)
 		return
 	}
@@ -239,6 +247,38 @@ func (s *Server) handleGateAuth(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusFound)
 }
 
+// gatePolicy applies the gate's allow and deny rules. A deny path only removes
+// the path allowance: a request on it still needs a pass or a machine token, so
+// that operators can protect login pages without locking out their own tools.
+func (s *Server) gatePolicy(r *http.Request, g *config.Gate, path string, canonical bool) (bool, string) {
+	// A machine token is an explicit credential, so it passes everywhere.
+	if name := s.gateToken(r, g); name != "" {
+		return true, "token=" + name
+	}
+	// A target that is not canonical may be served from another path than the
+	// one it appears to name (dot segments, encoded separators, duplicate
+	// slashes), so no path rule can be trusted for it, and with deny paths
+	// configured it might reach one of them.
+	if !canonical {
+		if len(g.Deny.Paths) > 0 {
+			return false, ""
+		}
+	} else if config.PathMatch(g.Deny.Paths, path) {
+		return false, ""
+	}
+	if addr := s.clientAddr(r); addr.IsValid() {
+		for _, p := range g.Allow.Prefixes {
+			if p.Contains(addr) {
+				return true, "network"
+			}
+		}
+	}
+	if canonical && config.PathMatch(g.Allow.Paths, path) {
+		return true, "path"
+	}
+	return false, ""
+}
+
 // gatePages are the interstitial's own endpoints, which must load without a pass.
 var gatePages = map[string]bool{gatePrefix + "/gate": true, gatePrefix + "/pass": true, gatePrefix + "/gate.js": true}
 
@@ -247,8 +287,11 @@ var gatePages = map[string]bool{gatePrefix + "/gate": true, gatePrefix + "/pass"
 // no encoded slash, backslash or control character, and decoding changes only
 // characters that cannot change how a server maps the path.
 func canonicalPath(uri string) (string, bool) {
+	// A request target never carries a fragment, so one is a sign of tampering.
+	if strings.Contains(uri, "#") {
+		return "", false
+	}
 	raw, _, _ := strings.Cut(uri, "?")
-	raw, _, _ = strings.Cut(raw, "#")
 	if !strings.HasPrefix(raw, "/") {
 		return "", false
 	}
@@ -267,6 +310,37 @@ func canonicalPath(uri string) (string, bool) {
 		clean += "/"
 	}
 	return decoded, clean == decoded
+}
+
+// gateToken returns the name of the machine token the request carries, if any.
+// Every configured token is compared, in constant time, so timing reveals
+// neither which token matched nor how much of one did.
+func (s *Server) gateToken(r *http.Request, g *config.Gate) string {
+	if len(g.Allow.Tokens) == 0 {
+		return ""
+	}
+	var candidates []string
+	if v, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
+		candidates = append(candidates, strings.TrimSpace(v))
+	}
+	if g.Allow.TokenHeader != "" {
+		if v := strings.TrimSpace(r.Header.Get(g.Allow.TokenHeader)); v != "" {
+			candidates = append(candidates, v)
+		}
+	}
+	found := ""
+	for _, c := range candidates {
+		if c == "" || len(c) > 512 {
+			continue
+		}
+		sum := sha256.Sum256([]byte(c))
+		for _, t := range g.Allow.Tokens {
+			if subtle.ConstantTimeCompare(sum[:], t.Sum) == 1 {
+				found = t.Name
+			}
+		}
+	}
+	return found
 }
 
 // safeReturn keeps the return target on the protected host: an absolute path,
