@@ -36,7 +36,18 @@ async function axe(target, include) {
 }
 
 // Describes the focused element, looking into the widget frame when it has focus.
+// A page may navigate between key presses, when a held form goes through by
+// itself. Then there is no focused element to report yet.
 async function focused(page) {
+  try {
+    return await focusedNow(page);
+  } catch (e) {
+    if (/context was destroyed|navigat|detached/i.test(String(e))) return 'navigating';
+    throw e;
+  }
+}
+
+async function focusedNow(page) {
   const top = await page.evaluate(() => {
     const a = document.activeElement;
     return a?.tagName === 'IFRAME' ? 'IFRAME' : a ? (a.id || a.tagName) : '';
