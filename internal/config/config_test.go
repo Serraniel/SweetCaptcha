@@ -42,10 +42,13 @@ func TestHostAllowed(t *testing.T) {
 
 func TestRejects(t *testing.T) {
 	for name, extra := range map[string]string{
-		"bad mode":    "    mode: nonsense\n",
-		"bad policy":  "    policy: {step_up_above: 0.9, puzzle_above: 0.5}\n",
-		"bad pow":     "    pow: {base: {algo: md5}}\n",
-		"unknown key": "    surprise: true\n",
+		"bad mode":           "    mode: nonsense\n",
+		"bad policy":         "    policy: {step_up_above: 0.9, puzzle_above: 0.5}\n",
+		"bad pow":            "    pow: {base: {algo: md5}}\n",
+		"unknown key":        "    surprise: true\n",
+		"agent without keys": "    signed_agents: [{name: helper}]\n",
+		"agent bad key":      "    signed_agents: [{name: helper, keys: [{kty: OKP, crv: Ed25519, x: short}]}]\n",
+		"agent unnamed":      "    signed_agents: [{keys: [{kty: OKP, crv: Ed25519, x: 11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo}]}]\n",
 	} {
 		if _, err := Parse([]byte(doc(extra))); err == nil {
 			t.Errorf("%s: expected an error", name)

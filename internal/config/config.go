@@ -172,6 +172,10 @@ type Site struct {
 	TestMode string `yaml:"test_mode"`
 	// Rules are operator-defined adjustments. See docs/OPERATIONS.md.
 	Rules []Rule `yaml:"rules"`
+	// SignedAgents are automated clients that may skip the challenge by signing
+	// their requests. Their tokens report via "agent" and the agent's name, with
+	// a score of 0, so a site's backend decides what they may do.
+	SignedAgents []SignedAgent `yaml:"signed_agents"`
 }
 
 // NetworkMemoryOn reports whether hard failures are remembered per network.
@@ -321,6 +325,9 @@ func (s *Site) finish() error {
 	}
 	if s.TestMode != "" && s.TestMode != "pass" && s.TestMode != "fail" {
 		return fmt.Errorf("test_mode must be pass or fail, got %q", s.TestMode)
+	}
+	if err := parseSignedAgents(s.SignedAgents); err != nil {
+		return err
 	}
 	if s.TokenTTL == 0 {
 		s.TokenTTL = 5 * time.Minute

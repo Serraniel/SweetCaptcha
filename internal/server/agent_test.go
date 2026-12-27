@@ -3,7 +3,9 @@ package server
 import (
 	"crypto/ed25519"
 	"encoding/base64"
+	"encoding/json"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -67,5 +69,47 @@ func TestGateSignedAgents(t *testing.T) {
 	}
 	if w := serve(s, req("/post", "blog.example.com", `"https://agent.example"`, "n-1")); w.Code == http.StatusOK {
 		t.Error("nonce replay allowed")
+	}
+}
+
+func TestWidgetSignedAgent(t *testing.T) {
+	pub, priv, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	x := base64.RawURLEncoding.EncodeToString(pub)
+	key, _ := httpsig.ParseJWK(httpsig.JWK{Kty: "OKP", Crv: "Ed25519", X: x})
+	_, ts := newTest(t, strictSite+"    signed_agents:\n      - name: helper\n        keys: [{kty: OKP, crv: Ed25519, x: "+x+"}]\n")
+	authority := strings.TrimPrefix(ts.URL, "http://")
+	challenge := func(sign bool, authority string) map[string]any {
+		r, _ := http.NewRequest(http.MethodPost, ts.URL+"/v1/challenge", strings.NewReader(`{"sitekey":"sitekey_strict","hostname":"example.com","action":"login"}`))
+		r.Header.Set("Content-Type", "application/json")
+		if sign {
+			signRequest(r, priv, key.ID, authority, `"https://agent.example"`, "", time.Now())
+		}
+		res, err := http.DefaultClient.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var m map[string]any
+		if err := json.NewDecoder(res.Body).Decode(&m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	if m := challenge(false, ""); m["status"] == "pass" {
+		t.Fatalf("unsigned client skipped the challenge: %v", m)
+	}
+	if m := challenge(true, "evil.example"); m["status"] == "pass" {
+		t.Fatalf("signature for another authority accepted: %v", m)
+	}
+	m := challenge(true, authority)
+	if m["status"] != "pass" {
+		t.Fatalf("signed agent: %v", m)
+	}
+	v := verifyForm(t, ts.URL+"/v1/siteverify", url.Values{"secret": {"secret_strict_secret"}, "response": {m["token"].(string)}})
+	if v["success"] != true || v["via"] != "agent" || v["agent"] != "helper" || v["score"] != 0.0 || v["action"] != "login" {
+		t.Fatalf("siteverify: %v", v)
 	}
 }

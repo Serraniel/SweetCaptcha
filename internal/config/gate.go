@@ -142,23 +142,8 @@ func (g *Gate) finishPolicy() error {
 			return fmt.Errorf("gate %q: unknown crawler %q; known: %s", g.Name, c, strings.Join(KnownCrawlers, ", "))
 		}
 	}
-	for i := range g.Allow.SignedAgents {
-		a := &g.Allow.SignedAgents[i]
-		if a.Name == "" || names["agent:"+a.Name] {
-			return fmt.Errorf("gate %q: every signed agent needs a unique name", g.Name)
-		}
-		names["agent:"+a.Name] = true
-		if len(a.Keys) == 0 {
-			return fmt.Errorf("gate %q: signed agent %q needs at least one key", g.Name, a.Name)
-		}
-		a.Parsed = map[string]httpsig.Key{}
-		for _, k := range a.Keys {
-			parsed, err := httpsig.ParseJWK(k)
-			if err != nil {
-				return fmt.Errorf("gate %q: signed agent %q: %w", g.Name, a.Name, err)
-			}
-			a.Parsed[parsed.ID] = parsed
-		}
+	if err := parseSignedAgents(g.Allow.SignedAgents); err != nil {
+		return fmt.Errorf("gate %q: %w", g.Name, err)
 	}
 	if h := g.Allow.TokenHeader; h != "" && (!headerName.MatchString(h) || strings.EqualFold(h, "Cookie")) {
 		return fmt.Errorf("gate %q: token_header %q is not a usable header name", g.Name, h)
@@ -256,6 +241,30 @@ func (c *Config) finishGates() error {
 				return fmt.Errorf("gates %q and %q both list host %q", other, g.Name, h)
 			}
 			hosts[h] = g.Name
+		}
+	}
+	return nil
+}
+
+// parseSignedAgents checks names and parses each agent's keys.
+func parseSignedAgents(agents []SignedAgent) error {
+	names := map[string]bool{}
+	for i := range agents {
+		a := &agents[i]
+		if a.Name == "" || names[a.Name] {
+			return fmt.Errorf("every signed agent needs a unique name")
+		}
+		names[a.Name] = true
+		if len(a.Keys) == 0 {
+			return fmt.Errorf("signed agent %q needs at least one key", a.Name)
+		}
+		a.Parsed = map[string]httpsig.Key{}
+		for _, k := range a.Keys {
+			parsed, err := httpsig.ParseJWK(k)
+			if err != nil {
+				return fmt.Errorf("signed agent %q: %w", a.Name, err)
+			}
+			a.Parsed[parsed.ID] = parsed
 		}
 	}
 	return nil
