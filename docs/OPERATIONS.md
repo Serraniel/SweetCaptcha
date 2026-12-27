@@ -234,6 +234,20 @@ Verified crawlers pass when their User-Agent claims a listed crawler and their a
 
 Signed agents follow the IETF webbotauth drafts: the client signs `@authority` (and `Signature-Agent` when it sends one) with Ed25519 under RFC 9421, tags the signature `web-bot-auth`, and names the key by its JWK thumbprint. Keys are pinned in the configuration; take them from the agent operator's key directory (`/.well-known/http-message-signatures-directory` on the `Signature-Agent` origin) after checking them. SweetCaptcha does not fetch directories itself. Signatures may be valid for at most 24 hours, and a signature with a `nonce` is accepted once. Deny paths still apply to signed agents. Signatures cover the host and port the client used, so pass that in `X-Forwarded-Host` (in nginx, `$http_host` rather than `$host` when the site runs on a non-default port).
 
+The same keys work for the widget. A site that lists `signed_agents` lets a client whose requests to SweetCaptcha carry a valid signature from one of those keys skip the challenge. It gets a token at once, and siteverify reports it as `via: agent` with `agent: <name>` and a score of 0, never as a human. The native endpoint returns `agent` at the top level; the reCAPTCHA, hCaptcha and Turnstile endpoints put it under `sweetcaptcha`. Your backend decides what such a token may do, for example allow reading but not posting:
+
+```yaml
+sites:
+  - name: shop
+    # ...
+    signed_agents:
+      - name: helper
+        agent: https://agent.example   # optional: required Signature-Agent value
+        keys: [{kty: OKP, crv: Ed25519, x: "..."}]
+```
+
+Here `@authority` is the host and port of SweetCaptcha itself, as the client addressed it.
+
 `sweetcaptcha token` prints a new token and its hash. Only the hash goes into the configuration; give the token to the client. A machine token passes everywhere, including denied paths. Deny paths apply to allowed networks too, so an office network still needs a pass for `/admin/`. Path rules apply only to canonical paths: a target with `..` segments, duplicate slashes, encoded slashes or dots, or `;` parameters never matches an allow path, because the upstream might map it to another path. The rule that let a request through is named in `X-SweetCaptcha-Gate`, for example `allow; reason=token=uptime-monitor`, and counted as `gate_allow`.
 
 ## Security headers on your pages

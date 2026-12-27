@@ -42,10 +42,12 @@ const (
 	GatePass      = "gate_pass"
 	// GateAllow counts requests let through by a gate's allow rules.
 	GateAllow = "gate_allow"
+	// AgentPass counts tokens issued to signed agents.
+	AgentPass = "agent_pass"
 )
 
 // Base lists counters every edition records.
-var Base = []string{Issued, Passed, PowFailed, Replayed, RateLimit, Verified, VerifyFail, Interact, Puzzle, PuzzleOK, PuzzleFail, Wait, Deny, ShadowDiff, BindSkippedFamily, GateChallenge, GatePass, GateAllow}
+var Base = []string{Issued, Passed, PowFailed, Replayed, RateLimit, Verified, VerifyFail, Interact, Puzzle, PuzzleOK, PuzzleFail, Wait, Deny, ShadowDiff, BindSkippedFamily, GateChallenge, GatePass, GateAllow, AgentPass}
 
 // Recorder writes counters to a store. Failures are logged and never affect a
 // verification decision.

@@ -252,6 +252,8 @@ type extension struct {
 	Via     string   `json:"via"`
 	Score   float64  `json:"score"`
 	Reasons []string `json:"reasons"`
+	// Agent names a signed agent; set only when via is "agent".
+	Agent string `json:"agent,omitempty"`
 }
 
 func round2(v float64) float64 { return math.Round(v*100) / 100 }
@@ -270,7 +272,7 @@ func format(f flavor, o verifyOutcome) map[string]any {
 	issued := time.Unix(t.Issued, 0).UTC()
 	out["challenge_ts"] = issued.Format(time.RFC3339)
 	out["hostname"] = t.Host
-	ext := extension{Mode: t.Mode, Via: t.Via, Score: round2(t.Score), Reasons: t.Reasons}
+	ext := extension{Mode: t.Mode, Via: t.Via, Score: round2(t.Score), Reasons: t.Reasons, Agent: t.Agent}
 	if ext.Reasons == nil {
 		ext.Reasons = []string{}
 	}
@@ -278,6 +280,9 @@ func format(f flavor, o verifyOutcome) map[string]any {
 	case flavorNative:
 		out["score"], out["action"], out["cdata"] = ext.Score, t.Action, t.CData
 		out["mode"], out["via"], out["reasons"] = ext.Mode, ext.Via, ext.Reasons
+		if ext.Agent != "" {
+			out["agent"] = ext.Agent
+		}
 	case flavorRecaptcha:
 		out["score"], out["action"] = ext.Score, t.Action
 		out["sweetcaptcha"] = ext

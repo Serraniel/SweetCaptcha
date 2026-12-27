@@ -56,7 +56,7 @@ func demoURL(provider, key, theme string) string {
 var demoFields = [][2]string{
 	{"success", "Whether the token was valid. This is the only field a form must check."},
 	{"score", "Native and reCAPTCHA: 1.0 is most human. hCaptcha is reversed: 1.0 is a threat. Fixed at 0.9 in strict mode, where it means nothing."},
-	{"via", "How the visitor got through: silent, stepup, puzzle, wait, or pow in strict mode."},
+	{"via", "How the visitor got through: silent, stepup, puzzle, wait, pow in strict mode, or agent for a signed agent the site lists."},
 	{"mode", "standard or strict."},
 	{"reasons", "Which rules fired. See docs/SIGNALS.md. Only your server sees these."},
 	{"action, cdata", "Values set by the page when the widget was rendered."},

@@ -271,7 +271,7 @@ func (s *Server) gatePolicy(r *http.Request, g *config.Gate, path string, canoni
 	} else if config.PathMatch(g.Deny.Paths, path) {
 		return false, ""
 	}
-	if name := s.signedAgent(r, g); name != "" {
+	if name := s.signedAgent(r, g.Allow.SignedAgents); name != "" {
 		return true, "agent=" + name
 	}
 	if addr := s.clientAddr(r); addr.IsValid() {
@@ -293,15 +293,15 @@ func (s *Server) gatePolicy(r *http.Request, g *config.Gate, path string, canoni
 // signedAgent returns the name of the configured agent whose key signed the
 // request, if any. Deny paths apply before this, so a signed agent is treated as
 // a known, cooperative client, not as an operator credential.
-func (s *Server) signedAgent(r *http.Request, g *config.Gate) string {
-	if len(g.Allow.SignedAgents) == 0 || r.Header.Get("Signature-Input") == "" {
+func (s *Server) signedAgent(r *http.Request, agents []config.SignedAgent) string {
+	if len(agents) == 0 || r.Header.Get("Signature-Input") == "" {
 		return ""
 	}
 	req := httpsig.Request{
-		Authority: s.gateAuthority(r), SignatureAgent: r.Header.Get("Signature-Agent"),
+		Authority: s.requestAuthority(r), SignatureAgent: r.Header.Get("Signature-Agent"),
 		SignatureInput: r.Header.Get("Signature-Input"), Signature: r.Header.Get("Signature"),
 	}
-	for _, a := range g.Allow.SignedAgents {
+	for _, a := range agents {
 		res, err := httpsig.Verify(req, a.Parsed, s.now())
 		if err != nil {
 			continue
@@ -322,9 +322,9 @@ func (s *Server) signedAgent(r *http.Request, g *config.Gate) string {
 	return ""
 }
 
-// gateAuthority is the host and port the client addressed, which a signature
+// requestAuthority is the host and port the client addressed, which a signature
 // covers as @authority.
-func (s *Server) gateAuthority(r *http.Request) string {
+func (s *Server) requestAuthority(r *http.Request) string {
 	host := r.Host
 	if s.fromProxy(r) {
 		if fh := r.Header.Get("X-Forwarded-Host"); fh != "" {

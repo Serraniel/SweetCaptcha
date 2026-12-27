@@ -72,6 +72,8 @@ type tokenClaims struct {
 	Test    string   `json:"z,omitempty"`
 	// Net is a keyed pseudonym of the solver's network, for bind_client.
 	Net string `json:"n,omitempty"`
+	// Agent names the signed agent the token was issued to.
+	Agent string `json:"g,omitempty"`
 }
 
 func randomID() string {
@@ -148,6 +150,12 @@ func (s *Server) handleChallenge(w http.ResponseWriter, r *http.Request) {
 	if limited {
 		s.stats.Add(ctx, site.Name, stats.RateLimit)
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate-limited"})
+		return
+	}
+	// A signed agent the site lists identifies itself instead of proving
+	// anything about being human, so it gets a token that says so.
+	if name := s.signedAgent(r, site.SignedAgents); name != "" {
+		s.issueAgentToken(w, r, site, req, name)
 		return
 	}
 	// Difficulty adapts to load in both modes. It uses only the transient
@@ -376,6 +384,25 @@ func (s *Server) issue(w http.ResponseWriter, r *http.Request, site *config.Site
 	}
 	s.stats.Add(r.Context(), site.Name, stats.Passed)
 	writeJSON(w, http.StatusOK, submitResponse{Status: "pass", Token: sealed, TTL: int(site.TokenTTL.Seconds())})
+}
+
+func (s *Server) issueAgentToken(w http.ResponseWriter, r *http.Request, site *config.Site, req challengeRequest, agent string) {
+	now := s.now()
+	t := tokenClaims{
+		ID: randomID(), SiteKey: site.SiteKey, Host: req.Hostname, Action: req.Action, CData: req.CData,
+		Score: 0, Mode: string(site.Mode), Via: "agent", Agent: agent,
+		Issued: now.Unix(), Expires: now.Add(site.TokenTTL).Unix(),
+	}
+	if site.Policy.BindClient {
+		t.Net = s.networkPseudonym(s.clientAddr(r))
+	}
+	sealed, err := s.tokBox.Seal(t)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal-error"})
+		return
+	}
+	s.stats.Add(r.Context(), site.Name, stats.AgentPass)
+	writeJSON(w, http.StatusOK, challengeResponse{Status: "pass", Mode: site.Mode, Token: sealed, TTL: int(site.TokenTTL.Seconds())})
 }
 
 func (s *Server) issueTestToken(w http.ResponseWriter, _ *http.Request, site *config.Site, req challengeRequest) {
