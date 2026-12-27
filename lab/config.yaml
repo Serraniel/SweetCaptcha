@@ -44,6 +44,52 @@ sites:
     policy: {step_up_above: 0.001, puzzle_above: 0.002, deny_above: 0.9999}
     pow: {wait: {algo: sha256, bits: 14, count: 8}, wait_min_duration: 3s}
     limits: {soft_per_minute: 100000, hard_per_minute: 1000000, network_memory: false}
+  # One site per task family, for the accessibility runs (npm run a11y).
+  - name: lab-family-line-trace
+    sitekey: lab_family_line_trace
+    secret: lab-family-line-trace-secret-value
+    mode: standard
+    hostnames: [localhost]
+    policy: {step_up_above: 0.001, puzzle_above: 0.002, deny_above: 0.9999}
+    puzzles: [line-trace]
+    pow: {wait: {algo: sha256, bits: 14, count: 8}, wait_min_duration: 3s}
+    limits: {soft_per_minute: 100000, hard_per_minute: 1000000, network_memory: false}
+  - name: lab-family-gap-rings
+    sitekey: lab_family_gap_rings
+    secret: lab-family-gap-rings-secret-value
+    mode: standard
+    hostnames: [localhost]
+    policy: {step_up_above: 0.001, puzzle_above: 0.002, deny_above: 0.9999}
+    puzzles: [gap-rings]
+    pow: {wait: {algo: sha256, bits: 14, count: 8}, wait_min_duration: 3s}
+    limits: {soft_per_minute: 100000, hard_per_minute: 1000000, network_memory: false}
+  - name: lab-family-rotate-match
+    sitekey: lab_family_rotate_match
+    secret: lab-family-rotate-match-secret-value
+    mode: standard
+    hostnames: [localhost]
+    policy: {step_up_above: 0.001, puzzle_above: 0.002, deny_above: 0.9999}
+    puzzles: [rotate-match]
+    pow: {wait: {algo: sha256, bits: 14, count: 8}, wait_min_duration: 3s}
+    limits: {soft_per_minute: 100000, hard_per_minute: 1000000, network_memory: false}
+  - name: lab-family-kinetic
+    sitekey: lab_family_kinetic
+    secret: lab-family-kinetic-secret-value
+    mode: standard
+    hostnames: [localhost]
+    policy: {step_up_above: 0.001, puzzle_above: 0.002, deny_above: 0.9999}
+    puzzles: [kinetic]
+    pow: {wait: {algo: sha256, bits: 14, count: 8}, wait_min_duration: 3s}
+    limits: {soft_per_minute: 100000, hard_per_minute: 1000000, network_memory: false}
+  - name: lab-family-stack-order
+    sitekey: lab_family_stack_order
+    secret: lab-family-stack-order-secret-value
+    mode: standard
+    hostnames: [localhost]
+    policy: {step_up_above: 0.001, puzzle_above: 0.002, deny_above: 0.9999}
+    puzzles: [stack-order]
+    pow: {wait: {algo: sha256, bits: 14, count: 8}, wait_min_duration: 3s}
+    limits: {soft_per_minute: 100000, hard_per_minute: 1000000, network_memory: false}
   # Remembers hard failures per network, to show the effect in one scenario. The
   # other sites turn it off, because every lab scenario shares one address.
   - name: lab-network-memory

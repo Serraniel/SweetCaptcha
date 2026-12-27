@@ -85,12 +85,16 @@ jobs:
         working-directory: lab
       - run: npm run lab
         working-directory: lab
+      - run: npm run a11y
+        if: success() || failure()
+        working-directory: lab
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: lab-results
           path: |
             lab/out/results.md
+            lab/out/a11y.md
             lab/out/puzzle.png
           if-no-files-found: ignore
 
