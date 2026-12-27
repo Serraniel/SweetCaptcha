@@ -5,7 +5,8 @@
   "workspaces": [
     "server",
     "client",
-    "react"
+    "react",
+    "vue"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
@@ -17,6 +18,7 @@
     "typescript": "7.1.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "@types/react": "19.3.4"
+    "@types/react": "19.3.4",
+    "vue": "3.5.48"
   }
 }

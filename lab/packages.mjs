@@ -21,7 +21,7 @@ async function bundle(entry) {
     entryPoints: [join(here, 'apps', entry)],
     bundle: true, write: false, format: 'esm', minify: true,
     nodePaths: [join(root, 'packages', 'node_modules')],
-    define: { 'process.env.NODE_ENV': '"development"' },
+    define: { 'process.env.NODE_ENV': '"development"', __VUE_OPTIONS_API__: 'true', __VUE_PROD_DEVTOOLS__: 'false', __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false' },
     logLevel: 'error',
   });
   return r.outputFiles[0].text;
@@ -85,6 +85,8 @@ try {
   await waitReady();
   const react = await bundle('react.mjs');
   await scenario('React component: token, execute() by ref, re-render and unmount', 'Packages', 'pass', () => withApp(react, exercise));
+  const vue = await bundle('vue.mjs');
+  await scenario('Vue component: token, execute() by ref, re-render and unmount', 'Packages', 'pass', () => withApp(vue, exercise));
 } finally {
   proc.kill();
 }
