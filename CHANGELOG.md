@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.4.0...v0.5.0) (2026-12-27)
+
+
+### Features
+
+* add a Node verification helper package ([#166](https://github.com/Serraniel/SweetCaptcha/issues/166)) ([5ca3325](https://github.com/Serraniel/SweetCaptcha/commit/5ca3325fd50e8c09cfa0ac2ba8062539f2bfe7f7))
+* add a React component package ([#168](https://github.com/Serraniel/SweetCaptcha/issues/168)) ([42bc3b5](https://github.com/Serraniel/SweetCaptcha/commit/42bc3b5e76713d6844c322bb82eb071e8f5c5a33))
+* add a typed browser loader package ([#167](https://github.com/Serraniel/SweetCaptcha/issues/167)) ([5be5bc3](https://github.com/Serraniel/SweetCaptcha/commit/5be5bc3a2a6038fc0f3f7e1ee52dc2f85a18e055))
+* add a Vue component package ([#169](https://github.com/Serraniel/SweetCaptcha/issues/169)) ([1a00fd1](https://github.com/Serraniel/SweetCaptcha/commit/1a00fd15f52dc73b6703c351ec6fd6c153dea617)), refs [#70](https://github.com/Serraniel/SweetCaptcha/issues/70)
+
 ## [0.4.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.3.0...v0.4.0) (2026-12-27)
 
 
