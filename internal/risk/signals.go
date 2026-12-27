@@ -49,6 +49,8 @@ type UACH struct {
 	ChromiumMajor int    `json:"chromiumMajor"`
 	Mobile        bool   `json:"mobile"`
 	Platform      string `json:"platform"`
+	// Brand is chrome, edge, chromium, testing or other.
+	Brand string `json:"brand"`
 }
 
 // Device holds bucketed device claims.
@@ -63,6 +65,8 @@ type Device struct {
 	GPUAPI       string `json:"gpuApi"` // d3d, metal, opengl, vulkan or unknown
 	CanvasStable bool   `json:"canvasStable"`
 	NotifLie     bool   `json:"notifLie"`
+	// H264 is nil for collectors that predate it, so absence never fires a rule.
+	H264 *bool `json:"h264"`
 }
 
 // Behaviour holds interaction features computed in the browser. Key values and
@@ -85,4 +89,9 @@ type Behaviour struct {
 	DwellMS       int64   `json:"dwellMs"`
 	Sketch        string  `json:"sketch"`
 	CoalescedMean float64 `json:"coalescedMean"`
+	HiddenInput   int     `json:"hiddenInput"`
+	ScrollJumps   int     `json:"scrollJumps"`
+	// DefaultViewport is true when the page has an automation framework's
+	// default window size.
+	DefaultViewport bool `json:"defaultViewport"`
 }
