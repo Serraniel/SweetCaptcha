@@ -221,9 +221,12 @@ Visitors without JavaScript cannot pass a gate, so let through what is meant to 
         - name: uptime-monitor
           sha256: 4c1f...              # from: sweetcaptcha token
       token_header: X-Gate-Token       # optional second header, for clients that use Authorization upstream
+      verified_crawlers: [google, bing] # also apple, yandex, baidu
     deny:
       paths: [/wp-login.php, /admin/]  # always need a pass or a machine token
 ```
+
+Verified crawlers pass when their User-Agent claims a listed crawler and their address is confirmed by DNS the way the search engines document it: the reverse lookup must name a host in the engine's domain, and that host must resolve back to the same address. Results are cached for a day (failures for an hour) under a keyed pseudonym of the address. A crawler User-Agent that fails the check is treated like any other visitor. This needs DNS from the SweetCaptcha container; without it, crawlers are simply challenged.
 
 `sweetcaptcha token` prints a new token and its hash. Only the hash goes into the configuration; give the token to the client. A machine token passes everywhere, including denied paths. Deny paths apply to allowed networks too, so an office network still needs a pass for `/admin/`. Path rules apply only to canonical paths: a target with `..` segments, duplicate slashes, encoded slashes or dots, or `;` parameters never matches an allow path, because the upstream might map it to another path. The rule that let a request through is named in `X-SweetCaptcha-Gate`, for example `allow; reason=token=uptime-monitor`, and counted as `gate_allow`.
 

@@ -6,6 +6,7 @@ import (
 	"net/netip"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -47,6 +48,9 @@ type GateAllow struct {
 	// TokenHeader is an extra request header that may carry a token, for clients
 	// that already use Authorization for the upstream application.
 	TokenHeader string `yaml:"token_header"`
+	// VerifiedCrawlers names search engine crawlers that pass when their address
+	// is confirmed by reverse and forward DNS, for example [google, bing].
+	VerifiedCrawlers []string `yaml:"verified_crawlers"`
 
 	Prefixes []netip.Prefix `yaml:"-"`
 }
@@ -83,6 +87,10 @@ func PathMatch(patterns []string, path string) bool {
 	return false
 }
 
+// KnownCrawlers are the crawler names the server can verify by DNS. The server
+// package keeps the details; the names are repeated here to validate configs.
+var KnownCrawlers = []string{"google", "bing", "apple", "yandex", "baidu"}
+
 var headerName = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
 
 func (g *Gate) finishPolicy() error {
@@ -112,6 +120,11 @@ func (g *Gate) finishPolicy() error {
 			return fmt.Errorf("gate %q: token %q: sha256 must be 64 hex characters; create one with: sweetcaptcha token", g.Name, t.Name)
 		}
 		t.Sum = sum
+	}
+	for _, c := range g.Allow.VerifiedCrawlers {
+		if !slices.Contains(KnownCrawlers, c) {
+			return fmt.Errorf("gate %q: unknown crawler %q; known: %s", g.Name, c, strings.Join(KnownCrawlers, ", "))
+		}
 	}
 	if h := g.Allow.TokenHeader; h != "" && (!headerName.MatchString(h) || strings.EqualFold(h, "Cookie")) {
 		return fmt.Errorf("gate %q: token_header %q is not a usable header name", g.Name, h)
