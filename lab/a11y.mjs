@@ -139,9 +139,12 @@ async function run() {
     const reached = await tabTo(page, (f) => f.startsWith('BUTTON.check') || page.url().includes('/demo/verify'));
     if (reached.startsWith('BUTTON.check')) await page.keyboard.press('Space');
     await page.waitForFunction(() => location.pathname.includes('/demo/verify') || document.querySelector('input[name="sc-response"]')?.value, null, { timeout: 60000 });
+    // The held submission usually goes through by itself now; send the form by
+    // keyboard only if it has not after a moment.
+    await page.waitForURL('**/demo/verify', { timeout: 3000 }).catch(() => undefined);
     if (!page.url().includes('/demo/verify')) {
-      await tabTo(page, (f) => f === 'send');
-      await page.keyboard.press('Enter');
+      const f = await tabTo(page, (x) => x === 'send' || page.url().includes('/demo/verify'));
+      if (f === 'send') await page.keyboard.press('Enter');
     }
     await page.waitForURL('**/demo/verify', { timeout: 10000 });
     const data = JSON.parse(await page.locator('#result').textContent());
