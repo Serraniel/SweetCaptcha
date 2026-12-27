@@ -48,6 +48,7 @@ type Server struct {
 	now      func() time.Time
 	handler  http.Handler
 	frameCSP map[string]string
+	resolver resolver
 }
 
 // New builds a Server.
@@ -58,7 +59,7 @@ func New(cfg *config.Config, st store.Store) (*Server, error) {
 	}
 	s := &Server{
 		cfg: cfg, store: st, ring: ring, stats: stats.New(st), now: time.Now,
-		sites: map[string]*config.Site{}, secrets: map[string]*config.Site{}, frameCSP: map[string]string{},
+		sites: map[string]*config.Site{}, secrets: map[string]*config.Site{}, frameCSP: map[string]string{}, resolver: net.DefaultResolver,
 	}
 	if s.chalBox, err = seal.New(ring.Derive("challenge", "")); err != nil {
 		return nil, err

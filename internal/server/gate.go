@@ -276,6 +276,9 @@ func (s *Server) gatePolicy(r *http.Request, g *config.Gate, path string, canoni
 	if canonical && config.PathMatch(g.Allow.Paths, path) {
 		return true, "path"
 	}
+	if c := claimedCrawler(r.UserAgent(), g.Allow.VerifiedCrawlers); c != nil && s.verifyCrawler(r.Context(), c, s.clientAddr(r)) {
+		return true, "crawler=" + c.Name
+	}
 	return false, ""
 }
 
