@@ -104,3 +104,56 @@ func TestVerify(t *testing.T) {
 		t.Errorf("tampered: %v", err)
 	}
 }
+
+// signDirectory signs a key directory response as its publisher would.
+func (s signer) signDirectory(label, authority, components, tag string, created, expires int64) (input, sig string) {
+	inner := components + ";created=" + strconv.FormatInt(created, 10) + ";expires=" + strconv.FormatInt(expires, 10) +
+		`;keyid="` + s.key.ID + `";alg="ed25519";tag="` + tag + `"`
+	base := `"@authority";req: ` + authority + "\n" + `"@signature-params": ` + inner
+	return label + "=" + inner, label + "=:" + base64.StdEncoding.EncodeToString(ed25519.Sign(s.priv, []byte(base))) + ":"
+}
+
+func TestVerifyDirectory(t *testing.T) {
+	a, b, outsider := newSigner(t), newSigner(t), newSigner(t)
+	keys := map[string]Key{a.key.ID: a.key, b.key.ID: b.key}
+	now := time.Unix(1_800_000_000, 0)
+	c, x := now.Unix()-10, now.Unix()+300
+	ia, sa := a.signDirectory("binding0", "agent.example", `("@authority";req)`, DirectoryTag, c, x)
+	ib, sb := b.signDirectory("binding1", "agent.example", `("@authority";req)`, DirectoryTag, c, x)
+	got := VerifyDirectory("agent.example", ia+", "+ib, sa+", "+sb, keys, now)
+	if !got[a.key.ID] || !got[b.key.ID] || len(got) != 2 {
+		t.Fatalf("both keys signed: %v", got)
+	}
+	cases := map[string]func() (string, string, string){
+		"other authority": func() (string, string, string) { return "evil.example", ia, sa },
+		"web-bot-auth tag": func() (string, string, string) {
+			i, s := a.signDirectory("binding0", "agent.example", `("@authority";req)`, Tag, c, x)
+			return "agent.example", i, s
+		},
+		"request authority, not ;req": func() (string, string, string) {
+			i, s := a.signDirectory("binding0", "agent.example", `("@authority")`, DirectoryTag, c, x)
+			return "agent.example", i, s
+		},
+		"expired": func() (string, string, string) {
+			i, s := a.signDirectory("binding0", "agent.example", `("@authority";req)`, DirectoryTag, c-1000, c-1)
+			return "agent.example", i, s
+		},
+		"key not in the directory": func() (string, string, string) {
+			i, s := outsider.signDirectory("binding0", "agent.example", `("@authority";req)`, DirectoryTag, c, x)
+			return "agent.example", i, s
+		},
+		"signature from another key": func() (string, string, string) { return "agent.example", ia, "binding0=" + sb[len("binding1="):] },
+	}
+	for name, f := range cases {
+		auth, in, sig := f()
+		if got := VerifyDirectory(auth, in, sig, keys, now); len(got) != 0 {
+			t.Errorf("%s: proved %v", name, got)
+		}
+	}
+	// Request signatures never accept a response-only component.
+	r := Request{Authority: "agent.example", SignatureInput: ia, Signature: sa}
+	r.SignatureInput = r.SignatureInput[:len(r.SignatureInput)-len(DirectoryTag)-1] + Tag + `"`
+	if _, err := Verify(r, keys, now); err == nil {
+		t.Error("request verification accepted \"@authority\";req")
+	}
+}
