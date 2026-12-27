@@ -252,16 +252,16 @@ func TestPuzzleFlow(t *testing.T) {
 
 	// A wrong answer yields a new puzzle, and the old one cannot be retried.
 	right := puzzleFor(t, s, ref)
-	_, next := postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": wrongAnswer(right)})
+	_, next := postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": wrongAnswer(right), "trace": humanTrace})
 	if next["status"] != "puzzle" {
 		t.Fatalf("after wrong answer: %v", next)
 	}
-	if _, again := postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": right}); again["status"] != "retry" {
+	if _, again := postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": right, "trace": humanTrace}); again["status"] != "retry" {
 		t.Errorf("puzzle answered twice: %v", again)
 	}
 
 	ref = next["p"].(string)
-	_, done := postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": puzzleFor(t, s, ref)})
+	_, done := postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": puzzleFor(t, s, ref), "trace": humanTrace})
 	if done["status"] != "pass" {
 		t.Fatalf("right answer: %v", done)
 	}
@@ -280,7 +280,7 @@ func TestRepeatedPuzzleFailureFallsBackToWait(t *testing.T) {
 	r := softPuzzle(t, ts)
 	for range maxAttempts {
 		ref := r["p"].(string)
-		_, r = postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": wrongAnswer(puzzleFor(t, s, ref))})
+		_, r = postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": wrongAnswer(puzzleFor(t, s, ref)), "trace": humanTrace})
 	}
 	if r["status"] != "stepup" {
 		t.Fatalf("expected the wait path after repeated failures: %v", r)
@@ -307,7 +307,7 @@ func TestWaitPathConsumesPuzzle(t *testing.T) {
 	if w["status"] != "stepup" {
 		t.Fatalf("%v", w)
 	}
-	if _, a := postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": right}); a["status"] != "retry" {
+	if _, a := postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": right, "trace": humanTrace}); a["status"] != "retry" {
 		t.Errorf("puzzle usable after trading it in: %v", a)
 	}
 }
@@ -327,7 +327,7 @@ func TestHardEvidenceCannotUseWait(t *testing.T) {
 	// The same applies after repeated failures: the result is a denial.
 	for range maxAttempts {
 		ref = r["p"].(string)
-		_, r = postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": wrongAnswer(puzzleFor(t, s, ref))})
+		_, r = postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": wrongAnswer(puzzleFor(t, s, ref)), "trace": humanTrace})
 	}
 	if r["status"] != "deny" {
 		t.Errorf("expected a denial after repeated failures: %v", r)
@@ -461,7 +461,7 @@ func TestInstantAnswersCountAsWrong(t *testing.T) {
 	raw, _, _ := s.store.Get(t.Context(), "pz:"+pr.ID)
 	ans, _ := puzzle.DecodeAnswer(raw)
 	// The right answer, but sooner than a person could give it.
-	if _, out := postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": ans.Values}); out["status"] != "puzzle" {
+	if _, out := postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": ans.Values, "trace": humanTrace}); out["status"] != "puzzle" {
 		t.Errorf("instant answer accepted: %v", out)
 	}
 }

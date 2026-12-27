@@ -55,6 +55,9 @@ interface Collectors {
   // Standard mode only: marks when the checkbox appears and describes how it was used.
   __sweetcaptchaMark?: () => void;
   __sweetcaptchaClick?: () => unknown;
+  // Standard mode only: starts and returns the evidence of how a task was answered.
+  __sweetcaptchaTask?: () => void;
+  __sweetcaptchaTrace?: () => unknown;
 }
 const hooks = window as unknown as Collectors;
 
@@ -532,8 +535,16 @@ function offerTask(action: string, cdata: string, mine: number): void {
   root.replaceChildren(b);
 }
 
+// The task whose answer is being recorded. Redrawing the same task (another
+// language, or reopening it) keeps the record.
+let tracedTask = '';
+
 function showPuzzle(r: SubmitReply, action: string, cdata: string, mine: number, note = ''): void {
   send('overlay', { on: true });
+  if (r.p !== tracedTask) {
+    tracedTask = r.p ?? '';
+    hooks.__sweetcaptchaTask?.();
+  }
   const p = r.puzzle!;
   const box = modalShell(() => dismiss(action, cdata, mine));
   if (note) {
@@ -556,7 +567,7 @@ function showPuzzle(r: SubmitReply, action: string, cdata: string, mine: number,
     void (async () => {
       let next: SubmitReply;
       try {
-        next = await post<SubmitReply>('/v1/answer', { p: r.p, values: collect() });
+        next = await post<SubmitReply>('/v1/answer', { p: r.p, values: collect(), trace: hooks.__sweetcaptchaTrace?.() ?? null });
       } catch {
         return showError('network-error');
       }

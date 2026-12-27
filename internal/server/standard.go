@@ -305,8 +305,9 @@ func (d *standard) startPuzzle(w http.ResponseWriter, r *http.Request, s *Server
 }
 
 type answerRequest struct {
-	Ref    string `json:"p"`
-	Values []int  `json:"values"`
+	Ref    string      `json:"p"`
+	Values []int       `json:"values"`
+	Trace  []traceStep `json:"trace"`
 }
 
 func (d *standard) answer(w http.ResponseWriter, r *http.Request, s *Server) {
@@ -355,7 +356,12 @@ func (d *standard) answer(w http.ResponseWriter, r *http.Request, s *Server) {
 	if !humanPaced {
 		s.stats.Add(ctx, site.Name, "answer_too_fast")
 	}
-	if humanPaced && puzzle.Check(ans, req.Values) {
+	plausible := true
+	if problem := traceProblem(req.Trace); problem != "" {
+		plausible = false
+		s.stats.Add(ctx, site.Name, problem)
+	}
+	if humanPaced && plausible && puzzle.Check(ans, req.Values) {
 		s.stats.Add(ctx, site.Name, stats.PuzzleOK)
 		s.issue(w, r, site, c, 1-risk.P(ev.LogOdds-creditPuzzle), "puzzle", ev.Hits)
 		return
