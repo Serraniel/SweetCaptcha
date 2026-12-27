@@ -214,7 +214,53 @@ let movesSinceShown = 0;
 let lastClick: { pointer: string; approach: boolean; trusted: boolean; shownMs: number } | null = null;
 document.addEventListener('pointermove', () => {
   if (shownAt >= 0) movesSinceShown++;
+  if (taskAt >= 0) taskMoves++;
 }, { capture: true, passive: true });
+
+// Task evidence: one coarse step per activation inside an open task, never
+// positions. The server checks that the answer came from plausible input.
+interface Step { t: number; k: string; ok: boolean; m: number; c: boolean }
+let taskAt = -1;
+let taskMoves = 0;
+let steps: Step[] = [];
+let lastInput = 'mouse';
+document.addEventListener('pointerdown', (e: PointerEvent) => {
+  lastInput = e.pointerType || 'mouse';
+}, { capture: true, passive: true });
+document.addEventListener('keydown', () => {
+  lastInput = 'key';
+}, { capture: true, passive: true });
+function step(k: string, trusted: boolean, centred: boolean): void {
+  if (taskAt < 0 || steps.length >= 64) return;
+  steps.push({ t: Math.round((performance.now() - taskAt) / 10) * 10, k, ok: trusted, m: Math.min(taskMoves, 999), c: centred });
+  taskMoves = 0;
+}
+document.addEventListener('click', (e: MouseEvent) => {
+  if (!(e.target instanceof Element)) return;
+  const target = e.target.closest('dialog .choice, dialog .cell, dialog .primary');
+  if (!target) return;
+  const pointer = e.detail === 0 ? 'key' : ((e as PointerEvent).pointerType || 'mouse');
+  const r = target.getBoundingClientRect();
+  const centred = pointer !== 'key' && Math.abs(e.clientX - (r.left + r.width / 2)) <= 0.5 && Math.abs(e.clientY - (r.top + r.height / 2)) <= 0.5;
+  step(pointer, e.isTrusted, centred);
+}, { capture: true });
+document.addEventListener('input', (e: Event) => {
+  if (!(e.target instanceof HTMLInputElement) || e.target.type !== 'range' || !e.target.closest('dialog')) return;
+  // A drag or held key sends many input events; one step per gesture is enough.
+  const last = steps[steps.length - 1];
+  const now = Math.round((performance.now() - taskAt) / 10) * 10;
+  if (last && (last.k === 'slider' || last.k === 'key') && now - last.t < 400 && last.ok === e.isTrusted) {
+    last.t = now;
+    return;
+  }
+  step(lastInput === 'key' ? 'key' : 'slider', e.isTrusted, false);
+}, { capture: true });
+(window as unknown as { __sweetcaptchaTask: () => void }).__sweetcaptchaTask = () => {
+  taskAt = performance.now();
+  taskMoves = 0;
+  steps = [];
+};
+(window as unknown as { __sweetcaptchaTrace: () => unknown }).__sweetcaptchaTrace = () => steps;
 document.addEventListener('click', (e: MouseEvent) => {
   if (shownAt < 0 || !(e.target instanceof Element) || !e.target.closest('.check')) return;
   const pe = e as PointerEvent;
