@@ -18,6 +18,10 @@ import (
 // Tag is the signature tag automated clients use.
 const Tag = "web-bot-auth"
 
+// DirectoryTag is the tag on the signatures with which a key directory's
+// response proves that its publisher holds each key's private half.
+const DirectoryTag = "http-message-signatures-directory"
+
 // MaxValidity bounds how long a signature may claim to be valid.
 const MaxValidity = 24 * time.Hour
 
@@ -135,6 +139,38 @@ func Verify(r Request, keys map[string]Key, now time.Time) (Result, error) {
 	return Result{}, ErrNoSignature
 }
 
+// VerifyDirectory checks the signatures on a key directory's HTTP response,
+// fetched from authority, and returns the IDs of the keys among keys that
+// signed it. Only signatures tagged DirectoryTag over exactly the request's
+// authority ("@authority";req) count.
+func VerifyDirectory(authority, signatureInput, signature string, keys map[string]Key, now time.Time) map[string]bool {
+	proven := map[string]bool{}
+	inputs, err := parseInputs(signatureInput)
+	if err != nil {
+		return proven
+	}
+	sigs := parseSignatures(signature)
+	for label, p := range inputs {
+		key, ok := keys[p.keyID]
+		sig, signed := sigs[label]
+		if !ok || !signed || p.tag != DirectoryTag || (p.alg != "" && p.alg != "ed25519") {
+			continue
+		}
+		if len(p.components) != 1 || p.components[0] != "@authority;req" {
+			continue
+		}
+		created, expires := time.Unix(p.created, 0), time.Unix(p.expires, 0)
+		if p.created == 0 || p.expires == 0 || created.After(now.Add(clockSkew)) || !expires.After(now) {
+			continue
+		}
+		base := `"@authority";req: ` + strings.ToLower(authority) + "\n" + `"@signature-params": ` + p.raw
+		if ed25519.Verify(key.Pub, []byte(base), sig) {
+			proven[key.ID] = true
+		}
+	}
+	return proven
+}
+
 func contains(list []string, v string) bool {
 	for _, x := range list {
 		if x == v {
@@ -221,11 +257,17 @@ func parseInputs(field string) (map[string]params, error) {
 		}
 		p := params{raw: rest}
 		for _, item := range strings.Fields(rest[1:end]) {
-			s, ok := unquote(item)
+			// A component is a quoted name, optionally with parameters such as
+			// ;req. It is kept as name plus parameters, e.g. @authority;req.
+			q := strings.IndexByte(item[min(1, len(item)):], '"') + 1
+			if q <= 0 {
+				return nil, ErrInvalid
+			}
+			s, ok := unquote(item[:q+1])
 			if !ok {
 				return nil, ErrInvalid
 			}
-			p.components = append(p.components, s)
+			p.components = append(p.components, s+item[q+1:])
 		}
 		for _, kv := range strings.Split(rest[end+1:], ";") {
 			kv = strings.TrimSpace(kv)

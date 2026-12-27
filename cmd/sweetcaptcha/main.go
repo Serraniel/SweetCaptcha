@@ -37,13 +37,15 @@ func main() {
 		err = keygen()
 	case "token":
 		err = machineToken()
+	case "agent-keys":
+		err = agentKeys(args)
 	case "healthcheck":
 		err = healthcheck(args)
 	case "version":
 		fmt.Printf("sweetcaptcha %s strict_only=%v\n", edition.Version, edition.StrictOnly)
 	default:
 		if !extraCommand(cmd, args, &err) {
-			err = fmt.Errorf("unknown command %q; expected serve, keygen, token, healthcheck, version%s", cmd, extraCommandNames)
+			err = fmt.Errorf("unknown command %q; expected serve, keygen, token, agent-keys, healthcheck, version%s", cmd, extraCommandNames)
 		}
 	}
 	if err != nil {
