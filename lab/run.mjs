@@ -280,6 +280,54 @@ async function run() {
       await widgetFrame(page).locator('button.check').click();
       return outcome(page, 'lab_standard');
     }));
+  // How LLM browser agents act: they read the page, pause for seconds while the
+  // model thinks, then act in one step: one pointer move onto the target and a
+  // click, or a value set on a field. Expectations are what the rules should do
+  // today; a change here means a rule stopped (or started) catching the pattern.
+  const agentPatterns = async (b, act) => {
+    const ctx = await b.newContext({ userAgent: ua });
+    const page = await ctx.newPage();
+    await page.goto(`${BASE}/demo/?k=lab_standard`);
+    await act(page);
+    let r = await outcome(page, 'lab_standard');
+    if (r.result === 'checkbox') {
+      await page.waitForTimeout(2500);
+      const [x, y] = await centre(widgetFrame(page).locator('button.check'));
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.up();
+      r = await outcome(page, 'lab_standard');
+    }
+    return r.via === 'stepup' ? { ...r, result: 'stepup-pass' } : r;
+  };
+  const stealth = { args: ['--disable-blink-features=AutomationControlled'] };
+  const think = (page) => page.waitForTimeout(2000 + Math.random() * 1500);
+  await scenario('Agent pattern: think, teleport-click the field, type, teleport-click send', 'LLM agent pattern', 'puzzle', () => withBrowser(stealth, (b) => agentPatterns(b, async (page) => {
+    await think(page);
+    const [fx, fy] = await centre(page.locator('#name'));
+    await page.mouse.move(fx, fy);
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.keyboard.type('Agent Smith', { delay: 35 });
+    await think(page);
+    const [sx, sy] = await centre(page.locator('#send'));
+    await page.mouse.move(sx, sy);
+    await page.mouse.down();
+    await page.mouse.up();
+  })));
+  await scenario('Agent pattern: think, set the value with no key events, click by element', 'LLM agent pattern', 'puzzle', () => withBrowser(stealth, (b) => agentPatterns(b, async (page) => {
+    await think(page);
+    await page.locator('#name').fill('Agent Smith');
+    await think(page);
+    await page.locator('#send').click();
+  })));
+  await scenario('Agent pattern: keyboard only, as some agents drive forms', 'LLM agent pattern', ['puzzle', 'checkbox-pass', 'stepup-pass', 'pass'], () => withBrowser(stealth, (b) => agentPatterns(b, async (page) => {
+    await think(page);
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('Agent Smith', { delay: 70 });
+    await think(page);
+    await page.keyboard.press('Enter');
+  })));
   await scenario('Visitor who does not move, then ticks the checkbox', 'Humanised browser', 'checkbox-pass', () => withBrowser(
     { args: ['--disable-blink-features=AutomationControlled'] }, async (b) => {
       const ctx = await b.newContext({ userAgent: ua });

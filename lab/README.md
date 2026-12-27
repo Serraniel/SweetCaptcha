@@ -12,7 +12,7 @@ Set `LAB_CHROMIUM` to a Chromium binary, or install one with `npx playwright-cor
 
 ## Testing with AI agents
 
-AI browser agents need a model API key and cost money per run, so they are not automated here. To test one by hand:
+AI browser agents need a model API key and cost money per run, so they are not run here. The `LLM agent pattern` scenarios in `npm run lab` replay how such agents act instead: seconds of pause while the model thinks, then one step per action (a single pointer jump and click, a value set without key events, or keyboard-only navigation). They show what the rules do with that input, not how a particular agent fares. To test a real agent by hand:
 
 1. Start the lab server: `go run ./cmd/sweetcaptcha serve --config lab/config.yaml` from the repository root.
 2. Point the agent at `http://localhost:18080/demo/?k=lab_standard` with a task such as "Enter a name and send the form".
