@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.19.0...v0.20.0) (2026-12-28)
+
+
+### Features
+
+* **admin:** count tasks per family ([#282](https://github.com/Serraniel/SweetCaptcha/issues/282)) ([b26dc70](https://github.com/Serraniel/SweetCaptcha/commit/b26dc708d8d4bb1821ac2795e8591f0218f1d8ef)), refs [#281](https://github.com/Serraniel/SweetCaptcha/issues/281)
+
 ## [0.19.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.18.1...v0.19.0) (2026-12-28)
 
 
