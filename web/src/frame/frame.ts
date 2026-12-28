@@ -415,7 +415,7 @@ async function handle(r: SubmitReply, action: string, cdata: string, mine: numbe
       return;
     }
     case 'puzzle':
-      openPuzzle = { reply: r, expires: new Date().getTime() + 4.5 * 60 * 1000 };
+      openPuzzle = { reply: r, expires: new Date().getTime() + taskLife };
       if (user) return showPuzzle(r, action, cdata, mine);
       return offerTask(action, cdata, mine);
     case 'deny':
@@ -560,6 +560,50 @@ function offerTask(action: string, cdata: string, mine: number): void {
 // language, or reopening it) keeps the record.
 let tracedTask = '';
 
+// How long before a task expires the visitor is offered more time. The local
+// deadline is already 30 s short of the server's, for clock and network slack.
+const taskWarning = 60 * 1000;
+const taskLife = 4.5 * 60 * 1000;
+let taskTimer = 0;
+
+// Warns shortly before an open task expires, and offers to extend it (WCAG
+// 2.2.1). The same task stays on screen, so no work is lost.
+function warnBeforeExpiry(box: HTMLElement, r: SubmitReply, mine: number): void {
+  window.clearTimeout(taskTimer);
+  const keep = openPuzzle?.reply === r ? openPuzzle : null;
+  const deadline = keep?.expires ?? new Date().getTime() + taskLife;
+  taskTimer = window.setTimeout(() => {
+    if (mine !== generation || !box.isConnected) return;
+    const row = el('div', 'time-note');
+    const text = el('p', '', t.timeNote);
+    text.setAttribute('role', 'alert');
+    const more = el('button', 'secondary', t.moreTime);
+    more.type = 'button';
+    more.addEventListener('click', () => {
+      more.disabled = true;
+      void (async () => {
+        let next: { status: string; p?: string };
+        try {
+          next = await post<{ status: string; p?: string }>('/v1/extend', { p: r.p });
+        } catch {
+          next = { status: 'retry' };
+        }
+        if (mine !== generation || !box.isConnected) return;
+        if (next.status !== 'ok' || !next.p) {
+          more.remove();
+          return;
+        }
+        r.p = next.p;
+        if (keep) keep.expires = new Date().getTime() + taskLife;
+        row.remove();
+        warnBeforeExpiry(box, r, mine);
+      })();
+    });
+    row.append(text, more);
+    box.querySelector('.modal-head')?.after(row);
+  }, Math.max(0, deadline - taskWarning - new Date().getTime()));
+}
+
 function showPuzzle(r: SubmitReply, action: string, cdata: string, mine: number, note = ''): void {
   send('overlay', { on: true });
   if (r.p !== tracedTask) {
@@ -594,7 +638,7 @@ function showPuzzle(r: SubmitReply, action: string, cdata: string, mine: number,
       }
       if (stale()) return;
       if (next.status === 'puzzle') {
-        openPuzzle = { reply: next, expires: new Date().getTime() + 4.5 * 60 * 1000 };
+        openPuzzle = { reply: next, expires: new Date().getTime() + taskLife };
         return showPuzzle(next, action, cdata, mine, t.wrong);
       }
       openPuzzle = null;
@@ -637,6 +681,7 @@ function showPuzzle(r: SubmitReply, action: string, cdata: string, mine: number,
     box.append(legal);
   }
   box.append(languageMenu(() => showPuzzle(r, action, cdata, mine, note)));
+  warnBeforeExpiry(box, r, mine);
 }
 
 function showWait(action: string, cdata: string, mine: number): void {

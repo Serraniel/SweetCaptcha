@@ -205,6 +205,26 @@ async function run() {
     const violations = await axe(frame);
     return violations.length ? { result: 'axe', reasons: violations } : { result: 'explained', reasons: [] };
   }));
+  // Shortly before a task expires, it offers more time, and keeps the task.
+  await scenario('Task time limit: warned before it expires, and more time keeps the task', 'Accessibility', 'extended', () => withContext({}, async (page) => {
+    // The fake clock runs at normal speed until it is moved forward.
+    await page.clock.install();
+    const frame = await openTaskByKeyboard(page, 'gap-rings');
+    const before = await frame.locator('dialog .stage img').getAttribute('src');
+    await page.clock.fastForward('03:40');
+    const note = frame.locator('.time-note');
+    await note.waitFor({ timeout: 5000 });
+    if ((await note.locator('[role=alert]').count()) !== 1) return { result: 'not-announced', reasons: [] };
+    const violations = await axe(frame);
+    if (violations.length) return { result: 'axe', reasons: violations };
+    const extended = page.waitForResponse((r) => r.url().includes('/v1/extend'));
+    await note.locator('button').focus();
+    await page.keyboard.press('Enter');
+    if ((await (await extended).json()).status !== 'ok') return { result: 'extend-refused', reasons: [] };
+    await note.waitFor({ state: 'detached', timeout: 5000 });
+    const after = await frame.locator('dialog .stage img').getAttribute('src');
+    return { result: before === after ? 'extended' : 'task-replaced', reasons: [] };
+  }));
   await scenario('Reduced motion: the moving task starts still and plays on request', 'Accessibility', 'still-then-plays', () => withContext({ reducedMotion: 'reduce' }, async (page) => {
     const frame = await openTaskByKeyboard(page, 'kinetic');
     const film = frame.locator('.film');

@@ -60,4 +60,4 @@ What SweetCaptcha covers for common kinds of site, which settings to use, and wh
 
 ## People who cannot do the tasks
 
-Every task has a keyboard path, and in standard mode a visitor whose browser shows no contradictions can choose a longer calculation instead (the wait path). Keep `wait_fallback` on and set `support_url`, so that anyone denied has a route to a person. The [lab](../lab/README.md) runs keyboard-only, reduced-motion, forced-colour and 200% zoom checks on every change; tests with screen-reader, switch and voice-control users are still open.
+Every task has a keyboard path. A minute before a task expires, it says so and offers more time, which keeps the same task, up to about 35 minutes in all. In standard mode a visitor whose browser shows no contradictions can choose a longer calculation instead (the wait path). Keep `wait_fallback` on and set `support_url`, so that anyone denied has a route to a person. The [lab](../lab/README.md) runs keyboard-only, reduced-motion, forced-colour and 200% zoom checks on every change; tests with screen-reader, switch and voice-control users are still open.
