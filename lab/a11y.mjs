@@ -92,8 +92,14 @@ async function openTaskByKeyboard(page, family) {
   for (let i = 0; i < 100 && !(await frame()?.locator('dialog .modal-head').count().catch(() => 0)); i++) {
     // The task may first show as a checkbox: tick it with the keyboard.
     if (await frame()?.locator('button.check[data-task]').count().catch(() => 0)) {
-      await tabTo(page, (f) => f.startsWith('BUTTON.check'));
-      await page.keyboard.press('Space');
+      try {
+        await tabTo(page, (f) => f.startsWith('BUTTON.check'));
+        await page.keyboard.press('Space');
+      } catch (e) {
+        // The task can open on its own while focus travels to the checkbox,
+        // which then no longer exists. That is the state this loop waits for.
+        if (!(await frame()?.locator('dialog .modal-head').count().catch(() => 0))) throw e;
+      }
     }
     await page.waitForTimeout(200);
   }
