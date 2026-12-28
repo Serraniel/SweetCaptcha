@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.13.0...v0.13.1) (2026-12-28)
+
+
+### Documentation
+
+* simpler README and operations guide, current screenshots ([#250](https://github.com/Serraniel/SweetCaptcha/issues/250)) ([59aeaff](https://github.com/Serraniel/SweetCaptcha/commit/59aeaff3782a71886aa620f41b24caa15973c8f2)), refs [#249](https://github.com/Serraniel/SweetCaptcha/issues/249)
+
 ## [0.13.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.12.0...v0.13.0) (2026-12-28)
 
 
