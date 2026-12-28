@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.18.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.17.0...v0.18.0) (2026-12-28)
+
+
+### Features
+
+* **widget:** frame title in the widget's language ([#272](https://github.com/Serraniel/SweetCaptcha/issues/272)) ([acf0d27](https://github.com/Serraniel/SweetCaptcha/commit/acf0d2788bdb6c6128853c6b487a315f7c631230)), refs [#271](https://github.com/Serraniel/SweetCaptcha/issues/271)
+
+
+### Documentation
+
+* **threat-model:** cover task extensions and the gate's form-refused page ([#269](https://github.com/Serraniel/SweetCaptcha/issues/269)) ([01a253c](https://github.com/Serraniel/SweetCaptcha/commit/01a253cfa2f13fb7a8f31fa39e7e8cd3d18aa0cd)), refs [#268](https://github.com/Serraniel/SweetCaptcha/issues/268)
+
 ## [0.17.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.16.0...v0.17.0) (2026-12-28)
 
 
