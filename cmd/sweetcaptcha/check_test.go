@@ -46,6 +46,12 @@ func TestConfigWarnings(t *testing.T) {
 			t.Errorf("no warning for %q in %v", want, w)
 		}
 	}
+	for _, mode := range []string{"pass", "fail"} {
+		w = checkConfig(t, map[string]string{"%POLICY%": "    test_mode: " + mode + "\n"})
+		if len(w) != 1 || !strings.Contains(w[0], "test_mode: "+mode) {
+			t.Errorf("test_mode %s: %v", mode, w)
+		}
+	}
 	w = checkConfig(t, map[string]string{"%POLICY%": "    policy: {score_only: true}\n"})
 	if len(w) != 1 || !strings.Contains(w[0], "score_only") {
 		t.Errorf("score_only: %v", w)

@@ -27,7 +27,7 @@ docker compose run --rm sweetcaptcha check --config /etc/sweetcaptcha/config.yam
 - the demo turned on, or an admin token shorter than 24 characters;
 - `trusted_proxies` broader than /8 (IPv4) or /16 (IPv6), or a gate with no `trusted_proxies`;
 - a gate with `bind_network: false`, or a `pass_per_minute` below 60;
-- a site in shadow mode or `score_only`;
+- a site in shadow mode, `score_only` or `test_mode`;
 - a signed agent that accepts signatures without a nonce for a long window.
 
 `serve` logs the same warnings at startup. With `--strict`, warnings fail the check, which suits CI:
