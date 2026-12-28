@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.16.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.15.0...v0.16.0) (2026-12-28)
+
+
+### Features
+
+* **check:** warn about sites with test_mode ([#261](https://github.com/Serraniel/SweetCaptcha/issues/261)) ([8c2ab61](https://github.com/Serraniel/SweetCaptcha/commit/8c2ab61b1badf1cf0c37d4b090a804bd6646e715)), refs [#260](https://github.com/Serraniel/SweetCaptcha/issues/260)
+
+
+### Bug Fixes
+
+* clear the code-scanning redirect-check and lab stack-trace alerts ([#259](https://github.com/Serraniel/SweetCaptcha/issues/259)) ([631439e](https://github.com/Serraniel/SweetCaptcha/commit/631439e47e49d35cf184fb3449e118cc1fa3b27a)), refs [#258](https://github.com/Serraniel/SweetCaptcha/issues/258)
+
 ## [0.15.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.14.0...v0.15.0) (2026-12-28)
 
 
