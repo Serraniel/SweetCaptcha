@@ -32,6 +32,9 @@ func configWarnings(cfg *config.Config) []string {
 		w = append(w, "gates are configured but server.trusted_proxies is empty: forwarded headers are ignored, so every gate request answers 403")
 	}
 	for _, s := range cfg.Sites {
+		if s.Mode != config.ModeStrict && !s.WaitAllowed() && s.SupportURL == "" {
+			w = append(w, fmt.Sprintf("site %q has wait_fallback off and no support_url: people who cannot do visual tasks have no way through", s.Name))
+		}
 		switch s.TestMode {
 		case "pass":
 			w = append(w, fmt.Sprintf("site %q has test_mode: pass: every request gets a valid token without any check; never use it in production", s.Name))

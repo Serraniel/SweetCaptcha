@@ -46,6 +46,13 @@ func TestConfigWarnings(t *testing.T) {
 			t.Errorf("no warning for %q in %v", want, w)
 		}
 	}
+	w = checkConfig(t, map[string]string{"%POLICY%": "    wait_fallback: false\n"})
+	if len(w) != 1 || !strings.Contains(w[0], "no way through") {
+		t.Errorf("wait_fallback off: %v", w)
+	}
+	if w = checkConfig(t, map[string]string{"%POLICY%": "    wait_fallback: false\n    support_url: https://example.com/help\n"}); len(w) != 0 {
+		t.Errorf("wait_fallback off with support_url: %v", w)
+	}
 	for _, mode := range []string{"pass", "fail"} {
 		w = checkConfig(t, map[string]string{"%POLICY%": "    test_mode: " + mode + "\n"})
 		if len(w) != 1 || !strings.Contains(w[0], "test_mode: "+mode) {
