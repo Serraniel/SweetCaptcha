@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.10.0...v0.10.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **widget:** shrink to narrow containers instead of scrolling sideways ([#213](https://github.com/Serraniel/SweetCaptcha/issues/213)) ([6a784d3](https://github.com/Serraniel/SweetCaptcha/commit/6a784d33255db89d4547b3fcf52184d6f05c354e)), refs [#212](https://github.com/Serraniel/SweetCaptcha/issues/212)
+
 ## [0.10.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.9.0...v0.10.0) (2026-12-28)
 
 
