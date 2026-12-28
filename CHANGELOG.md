@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.10.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.9.0...v0.10.0) (2026-12-28)
+
+
+### Features
+
+* **widget:** rotate slider announces its angle ([#211](https://github.com/Serraniel/SweetCaptcha/issues/211)) ([92afb0d](https://github.com/Serraniel/SweetCaptcha/commit/92afb0daac07d9e82a9b54ae56603e880300e5a8))
+
+
+### Bug Fixes
+
+* **widget:** keep the rotate slider left to right in RTL languages ([#209](https://github.com/Serraniel/SweetCaptcha/issues/209)) ([efdce5c](https://github.com/Serraniel/SweetCaptcha/commit/efdce5c2534b9949004726b6c101d8fe3a6cac48)), refs [#207](https://github.com/Serraniel/SweetCaptcha/issues/207)
+
+
+### Documentation
+
+* keep static files out of the gate check safely ([#206](https://github.com/Serraniel/SweetCaptcha/issues/206)) ([d88973a](https://github.com/Serraniel/SweetCaptcha/commit/d88973a87e71fba683ed2345ab5cc31124a97fb4)), refs [#205](https://github.com/Serraniel/SweetCaptcha/issues/205)
+
 ## [0.9.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.8.0...v0.9.0) (2026-12-28)
 
 
