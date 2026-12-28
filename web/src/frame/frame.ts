@@ -782,18 +782,9 @@ function rotateView(box: HTMLElement, p: PuzzlePublic): () => number[] {
       slider.setAttribute('aria-valuetext', angle.format(Number(slider.value)));
     };
     update();
+    // No key listener: the strict edition promises none. End reaches 357, one
+    // step back from the start, so a small turn back is End then the arrows.
     slider.addEventListener('input', update);
-    // A turn is circular: past either end, the arrow keys continue on the
-    // other side, so a small turn back from 0 is one key press, not 119.
-    slider.addEventListener('keydown', (ev) => {
-      const back = ev.key === 'ArrowLeft' || ev.key === 'ArrowDown';
-      const on = ev.key === 'ArrowRight' || ev.key === 'ArrowUp';
-      if (back && slider.value === slider.min) slider.value = slider.max;
-      else if (on && slider.value === slider.max) slider.value = slider.min;
-      else return;
-      ev.preventDefault();
-      update();
-    });
     // The image turns inside a fixed circle, so its corners never cover the page.
     const dial = (img: HTMLImageElement): HTMLElement => {
       const d = el('div', 'dial');
