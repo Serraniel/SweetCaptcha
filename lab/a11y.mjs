@@ -212,6 +212,38 @@ async function run() {
         return { result: new URL(page.url()).searchParams.get('r') === '/docs' ? 'clean' : 'return-path-lost', reasons: [] };
       }));
     }
+    // The page's other states: a failed check, and a check shown again after
+    // pass_per_minute. Each adds a message that must be announced.
+    for (const hl of ['en', 'ar']) {
+      await scenario(`Gate page (${hl}), failed check: no serious axe findings, error announced`, 'Accessibility', 'clean', () => withContext({}, async (page) => {
+        await page.route('**/v1/api.js*', (route) => route.abort());
+        await page.goto(`${GATE}/.sweetcaptcha/gate?r=/docs&hl=${hl}`);
+        // Submitting without a token is what a failed or expired check looks like.
+        await Promise.all([page.waitForNavigation(), page.evaluate(() => document.getElementById('gate').submit())]);
+        if ((await page.locator('html').getAttribute('lang')) !== hl) return { result: 'wrong-language', reasons: [] };
+        const alert = await page.locator('[role=alert]').count();
+        if (!alert) return { result: 'no-alert', reasons: [] };
+        const violations = await axe(page);
+        return violations.length ? { result: 'axe', reasons: violations } : { result: 'clean', reasons: [] };
+      }));
+      await scenario(`Gate page (${hl}), checked again after pass_per_minute: no serious axe findings, reason announced`, 'Accessibility', 'clean', () => withContext({}, async (page) => {
+        await page.goto(`${GATE}/start`);
+        await page.waitForURL(`${GATE}/start`, { timeout: 45000 });
+        await page.evaluate(async () => {
+          for (let i = 0; i < 25; i++) await fetch(`/r/${i}`, { redirect: 'manual' });
+        });
+        // Hold the widget back so the page stays as the visitor sees it.
+        await page.route('**/v1/api.js*', (route) => route.abort());
+        const after = await fetch(`${GATE}/after`, { redirect: 'manual', headers: { accept: 'text/html', cookie: (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join('; '), 'user-agent': await page.evaluate(() => navigator.userAgent) } });
+        if (after.status !== 302) return { result: 'not-rechecked', reasons: [String(after.status)] };
+        // The page reads the pass itself, so it can be opened in any language.
+        await page.goto(`${GATE}/.sweetcaptcha/gate?r=/after&hl=${hl}`);
+        if ((await page.locator('html').getAttribute('lang')) !== hl) return { result: 'wrong-language', reasons: [] };
+        if (!(await page.locator('[role=status]').count())) return { result: 'no-status', reasons: [] };
+        const violations = await axe(page);
+        return violations.length ? { result: 'axe', reasons: violations } : { result: 'clean', reasons: [] };
+      }));
+    }
   } finally {
     gate.close();
   }

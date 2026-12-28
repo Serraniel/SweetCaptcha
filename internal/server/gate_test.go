@@ -149,6 +149,16 @@ func TestGateRejectsWrongTokens(t *testing.T) {
 			t.Errorf("%s: %d", name, w.Code)
 		}
 	}
+	// A failed check keeps the language the visitor chose on the page.
+	form := url.Values{"sc-response": {"x"}, "r": {"/"}, "hl": {"ar"}}
+	r := httptest.NewRequest(http.MethodPost, gatePrefix+"/pass", strings.NewReader(form.Encode()))
+	r.RemoteAddr = "10.0.0.1:4000"
+	r.Header.Set("X-Forwarded-Host", "blog.example.com")
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	r.Header.Set("Accept-Language", "en")
+	if body := serve(s, r).Body.String(); !strings.Contains(body, `<html lang="ar" dir="rtl">`) || !strings.Contains(body, `name="hl" value="ar"`) {
+		t.Error("failed check page lost the chosen language")
+	}
 }
 
 func TestGateNonNavigationalGets401(t *testing.T) {

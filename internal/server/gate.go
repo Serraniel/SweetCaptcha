@@ -736,8 +736,13 @@ func safeReturn(target string) string {
 }
 
 func (s *Server) renderGate(w http.ResponseWriter, r *http.Request, g *config.Gate, target string, failed bool, status int) {
-	// The page and the widget share the visitor's language.
-	widgetLang := pickLanguage(r.URL.Query().Get("hl"), r.Header.Get("Accept-Language"), "")
+	// The page and the widget share the visitor's language. The check form
+	// carries it, so a failed check is shown in the language the visitor chose.
+	hl := r.URL.Query().Get("hl")
+	if r.Method == http.MethodPost {
+		hl = r.PostForm.Get("hl")
+	}
+	widgetLang := pickLanguage(hl, r.Header.Get("Accept-Language"), "")
 	lang := widgetLang
 	t, ok := gateText[lang]
 	if !ok {
