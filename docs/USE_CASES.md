@@ -36,7 +36,7 @@ What SweetCaptcha covers for common kinds of site, which settings to use, and wh
 
 **Covers:** whole-site gates let them through by rule, so they never see a challenge.
 
-**Settings:** in the gate, `allow.paths` for feeds and well-known files (`/feed/`, `/robots.txt`, `/.well-known/`), `allow.tokens` for your own monitors and scripts (create one with `sweetcaptcha token`), `allow.verified_crawlers` for search engines, and `allow.signed_agents` for agents that sign their requests. Keep `deny.paths` for areas such as `/admin/` that always need a pass. See [Protecting a whole site](OPERATIONS.md#protecting-a-whole-site).
+**Settings:** in the gate, `allow.paths` for feeds and well-known files (`/feed/`, `/robots.txt`, `/.well-known/`), `allow.tokens` for your own monitors and scripts (create one with `sweetcaptcha token`), `allow.verified_crawlers` for search engines, and `allow.signed_agents` for agents that sign their requests. Keep `deny.paths` for areas such as `/admin/` that always need a pass. See [Protecting a whole site](GATE.md).
 
 ## AI agents that act for a person
 
@@ -54,7 +54,7 @@ What SweetCaptcha covers for common kinds of site, which settings to use, and wh
 
 **Covers:** scraping and request floods on every page behind a reverse proxy, with one check per visitor for the pass lifetime (12 hours by default) instead of one per form.
 
-**Settings:** a gate per site, as described in [Protecting a whole site](OPERATIONS.md#protecting-a-whole-site). The site's `actions` must allow `gate`. Pair it with the allow rules above so feeds, monitors and search engines keep working.
+**Settings:** a gate per site, as described in [Protecting a whole site](GATE.md). The site's `actions` must allow `gate`. Pair it with the allow rules above so feeds, monitors and search engines keep working.
 
 **Still needed:** a gate is not access control. Pages that need a login still need one, and a pass is bound to the browser and network, not to a person.
 
