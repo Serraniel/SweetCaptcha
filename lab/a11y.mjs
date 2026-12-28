@@ -225,6 +225,16 @@ async function run() {
     const after = await frame.locator('dialog .stage img').getAttribute('src');
     return { result: before === after ? 'extended' : 'task-replaced', reasons: [] };
   }));
+  // Screen readers announce the frame by its title, so it follows the widget's
+  // language.
+  for (const [locale, title] of [['en-US', 'Verification'], ['de-DE', 'Verifizierung'], ['ar', 'التحقق']]) {
+    await scenario(`Widget frame title in the widget's language (${locale})`, 'Accessibility', 'titled', () => withContext({ locale }, async (page) => {
+      await page.goto(`${BASE}/demo/?k=lab_standard`);
+      await page.waitForFunction((want) => document.querySelector('iframe')?.title === want, title, { timeout: 15000 }).catch(() => undefined);
+      const got = await page.locator('iframe').first().getAttribute('title');
+      return got === title ? { result: 'titled', reasons: [] } : { result: 'wrong-title', reasons: [String(got)] };
+    }));
+  }
   await scenario('Reduced motion: the moving task starts still and plays on request', 'Accessibility', 'still-then-plays', () => withContext({ reducedMotion: 'reduce' }, async (page) => {
     const frame = await openTaskByKeyboard(page, 'kinetic');
     const film = frame.locator('.film');

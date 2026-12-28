@@ -18,6 +18,7 @@ function setLanguage(lang: string): void {
   t = strings(lang);
   document.documentElement.lang = lang;
   document.documentElement.dir = rtl.has(lang.split('-')[0]) ? 'rtl' : 'ltr';
+  send('title', { title: t.frameTitle });
 }
 
 // A language menu for the task dialog. Changing it redraws the dialog with the
@@ -895,4 +896,5 @@ window.addEventListener('message', (ev: MessageEvent<HostMessage>) => {
   }
 });
 
+send('title', { title: t.frameTitle });
 send('ready');
