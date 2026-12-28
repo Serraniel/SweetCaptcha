@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.10.6...v0.11.0) (2026-12-28)
+
+
+### Features
+
+* sweetcaptcha check validates a configuration and warns about risky settings ([#234](https://github.com/Serraniel/SweetCaptcha/issues/234)) ([b07b87e](https://github.com/Serraniel/SweetCaptcha/commit/b07b87e9eb7a66b2d81e59d94d436fb9f78238ac)), refs [#233](https://github.com/Serraniel/SweetCaptcha/issues/233)
+
 ## [0.10.6](https://github.com/Serraniel/SweetCaptcha/compare/v0.10.5...v0.10.6) (2026-12-28)
 
 
