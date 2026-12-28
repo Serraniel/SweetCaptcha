@@ -159,7 +159,10 @@ func (s *Server) clientAddr(r *http.Request) netip.Addr {
 	if !addr.IsValid() || !s.trusted(addr) {
 		return addr
 	}
-	parts := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
+	// Repeated header lines mean the same as one comma-separated line. Some
+	// proxies add their own line instead of extending the client's, so every
+	// line counts, in order, and the rightmost untrusted hop is the client.
+	parts := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
 	for i := len(parts) - 1; i >= 0; i-- {
 		hop, err := netip.ParseAddr(strings.TrimSpace(parts[i]))
 		if err != nil {

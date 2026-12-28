@@ -20,6 +20,7 @@ jobs:
           - {pkg: ./internal/httpsig, name: FuzzVerify}
           - {pkg: ./internal/server, name: FuzzCanonicalPath}
           - {pkg: ./internal/server, name: FuzzSafeReturn}
+          - {pkg: ./internal/server, name: FuzzClientAddr}
           - {pkg: ./internal/server, name: FuzzTraceProblem}
           - {pkg: ./internal/risk, name: FuzzEvaluate}
           - {pkg: ./internal/puzzle, name: FuzzCheck}
