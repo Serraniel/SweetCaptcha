@@ -223,6 +223,33 @@ async function run() {
     });
     return { result: inView ? 'fits' : 'submit-out-of-view', reasons: [] };
   }));
+  // Forced colours replace backgrounds and border colours with system colours,
+  // so a selected choice or cell must still look different from the others.
+  for (const family of FAMILIES) {
+    await scenario(`Forced colours: ${family} task shows which answers are selected`, 'Accessibility', 'distinct', () => withContext({ forcedColors: 'active' }, async (page) => {
+      const frame = await openTaskByKeyboard(page, family);
+      const controls = frame.locator('dialog .choice, dialog .cell');
+      if ((await controls.count()) < 2) return { result: 'distinct', reasons: ['no selectable answers'] };
+      await controls.first().focus();
+      await page.keyboard.press('Space');
+      if ((await controls.first().getAttribute('aria-pressed')) !== 'true') return { result: 'not-pressed', reasons: [] };
+      const look = (loc) => loc.evaluate((e) => {
+        const s = getComputedStyle(e);
+        return [s.backgroundColor, s.color, s.borderTopColor, s.borderTopStyle, s.borderTopWidth, s.outlineStyle, s.outlineColor].join(' ');
+      });
+      // Compare with focus moved away, so the focus ring does not count.
+      await frame.locator('dialog .modal-head').click({ position: { x: 2, y: 2 } }).catch(() => {});
+      const on = await look(controls.first());
+      const off = await look(controls.nth(1));
+      return on === off ? { result: 'selection-invisible', reasons: [on] } : { result: 'distinct', reasons: [] };
+    }));
+  }
+  // Dark mode: the same task checks with the system in dark mode, so axe also
+  // checks the dark colours for contrast.
+  for (const family of FAMILIES) {
+    await scenario(`Dark mode: ${family} task, keyboard and axe as above`, 'Accessibility', 'keyboard-ok',
+      () => withContext({ colorScheme: 'dark' }, (page) => keyboardTask(page, family)));
+  }
   // Reflow (WCAG 1.4.10): at 320 CSS pixels wide, the width of 400% zoom on a
   // 1280-pixel screen, nothing may need scrolling sideways.
   const sideways = (target) => target.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
@@ -285,6 +312,25 @@ async function run() {
         return violations.length ? { result: 'axe', reasons: violations } : { result: 'clean', reasons: [] };
       }));
     }
+    await scenario('Gate page in dark mode: no serious axe findings', 'Accessibility', 'clean', () => withContext({ colorScheme: 'dark' }, async (page) => {
+      await page.route('**/v1/api.js*', (route) => route.abort());
+      await page.goto(`${GATE}/.sweetcaptcha/gate?r=/docs&hl=en`);
+      const violations = await axe(page);
+      return violations.length ? { result: 'axe', reasons: violations } : { result: 'clean', reasons: [] };
+    }));
+    await scenario('Gate page in forced colours: controls keep visible edges, no serious axe findings', 'Accessibility', 'visible', () => withContext({ forcedColors: 'active' }, async (page) => {
+      await page.route('**/v1/api.js*', (route) => route.abort());
+      await page.goto(`${GATE}/.sweetcaptcha/gate?r=/docs&hl=en`);
+      // Buttons drawn only by a background colour vanish in forced colours,
+      // so each control needs a border or outline of its own.
+      const invisible = await page.evaluate(() => [...document.querySelectorAll('button, select')].filter((e) => {
+        const s = getComputedStyle(e);
+        return !(parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none') && !(parseFloat(s.outlineWidth) > 0 && s.outlineStyle !== 'none');
+      }).map((e) => e.tagName + ':' + e.textContent.trim().slice(0, 20)));
+      if (invisible.length) return { result: 'edgeless-controls', reasons: invisible };
+      const violations = await axe(page);
+      return violations.length ? { result: 'axe', reasons: violations } : { result: 'visible', reasons: [] };
+    }));
     for (const hl of ['en', 'ar']) {
       await scenario(`Reflow at 320 px: gate page (${hl}) fits the width`, 'Accessibility', 'reflows', () => withContext({ viewport: { width: 320, height: 480 } }, async (page) => {
         await page.route('**/v1/api.js*', (route) => route.abort());
@@ -301,6 +347,11 @@ async function run() {
       return (await sideways(page)) ? { result: 'page-scrolls-sideways', reasons: [] } : { result: 'reflows', reasons: [] };
     }));
   }
+  await scenario('Help page in dark mode: no serious axe findings', 'Accessibility', 'clean', () => withContext({ colorScheme: 'dark' }, async (page) => {
+    await page.goto(`${BASE}/v1/help?k=lab_standard&l=en`);
+    const violations = await axe(page);
+    return violations.length ? { result: 'axe', reasons: violations } : { result: 'clean', reasons: [] };
+  }));
   for (const hl of ['en', 'de', 'ar']) {
     await scenario(`Help page (${hl}): no serious axe findings`, 'Accessibility', 'clean', () => withContext({}, async (page) => {
       await page.goto(`${BASE}/v1/help?k=lab_standard&l=${hl}`);
