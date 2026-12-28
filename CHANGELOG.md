@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.17.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.16.0...v0.17.0) (2026-12-28)
+
+
+### Features
+
+* **check:** warn about hostnames that match too much or never match ([#266](https://github.com/Serraniel/SweetCaptcha/issues/266)) ([b47ab49](https://github.com/Serraniel/SweetCaptcha/commit/b47ab490d0e658fc043f5a00040f389eccf454c2)), refs [#265](https://github.com/Serraniel/SweetCaptcha/issues/265)
+* **check:** warn when people who cannot do visual tasks have no way through ([#264](https://github.com/Serraniel/SweetCaptcha/issues/264)) ([7de0ced](https://github.com/Serraniel/SweetCaptcha/commit/7de0ced633a398f600986222737361e71f86dd05)), refs [#263](https://github.com/Serraniel/SweetCaptcha/issues/263)
+
 ## [0.16.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.15.0...v0.16.0) (2026-12-28)
 
 
