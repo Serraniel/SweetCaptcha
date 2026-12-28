@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.20.0...v0.21.0) (2026-12-28)
+
+
+### Features
+
+* **admin:** show task families as a table with pass rates ([#285](https://github.com/Serraniel/SweetCaptcha/issues/285)) ([8573275](https://github.com/Serraniel/SweetCaptcha/commit/8573275923766a0ba580f32856179e9ada0dad79)), refs [#284](https://github.com/Serraniel/SweetCaptcha/issues/284)
+
 ## [0.20.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.19.0...v0.20.0) (2026-12-28)
 
 
