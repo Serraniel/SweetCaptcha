@@ -16,6 +16,7 @@
 <noscript><p><strong>{{.NoScript}}</strong></p></noscript>
 <form id="gate" method="post" action="{{.Action}}">
 <input type="hidden" name="r" value="{{.Return}}">
+<input type="hidden" name="hl" value="{{.HL}}">
 <div class="sweetcaptcha" data-sitekey="{{.SiteKey}}" data-action="gate" data-hl="{{.HL}}" data-callback="scGatePass"></div>
 <button type="submit">{{.Continue}}</button>
 </form>
