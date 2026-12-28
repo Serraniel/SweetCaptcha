@@ -549,7 +549,10 @@ func canonicalPath(uri string) (string, bool) {
 		return "", false
 	}
 	lower := strings.ToLower(raw)
-	for _, bad := range []string{"%2f", "%5c", "%2e", "%00", "%3b", ";", "\\"} {
+	// Encoded %, # and ? are refused too: an upstream that decodes twice would
+	// read %252e as a dot, and one that re-parses a decoded path would read #
+	// and ? as the end of it.
+	for _, bad := range []string{"%2f", "%5c", "%2e", "%00", "%3b", "%25", "%23", "%3f", ";", "\\"} {
 		if strings.Contains(lower, bad) {
 			return "", false
 		}

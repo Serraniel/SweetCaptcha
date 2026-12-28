@@ -1,0 +1,41 @@
+name: Fuzz
+
+# The parsers that read client input, fuzzed for a few minutes each week. Seed
+# inputs and every failure found so far run with the normal tests on each change.
+on:
+  schedule:
+    - cron: "41 5 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - {pkg: ./internal/httpsig, name: FuzzVerify}
+          - {pkg: ./internal/server, name: FuzzCanonicalPath}
+          - {pkg: ./internal/server, name: FuzzSafeReturn}
+          - {pkg: ./internal/server, name: FuzzTraceProblem}
+          - {pkg: ./internal/risk, name: FuzzEvaluate}
+          - {pkg: ./internal/puzzle, name: FuzzCheck}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go test "$PKG" -run '^$' -fuzz "^${NAME}\$" -fuzztime 5m
+        env:
+          PKG: ${{ matrix.target.pkg }}
+          NAME: ${{ matrix.target.name }}
+      # A failing input is written to testdata/fuzz; keep it so it can be added
+      # to the repository as a regression seed.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: fuzz-${{ matrix.target.name }}
+          path: '**/testdata/fuzz/${{ matrix.target.name }}/'
