@@ -536,20 +536,44 @@ async function run() {
       if (!cookie?.httpOnly || cookie.sameSite !== 'Lax') return { result: 'weak-cookie', reasons: [JSON.stringify(cookie)] };
       return { result: direct ? 'pass' : 'challenged-again', reasons: [] };
     }));
+    await scenario('Gate: a form sent after the pass is gone says it was not sent, and the check returns to the form', 'Gate', 'explained', () => withBrowser({}, async (b) => {
+      const ctx = await b.newContext({ userAgent: ua, locale: 'de-DE' });
+      const page = await ctx.newPage();
+      await page.goto(`${GATE}/form-page`);
+      await page.waitForURL(`${GATE}/form-page`, { timeout: 45000 });
+      // The pass expires while the visitor fills in a form.
+      await ctx.clearCookies();
+      const refused = page.waitForResponse((r) => r.url().endsWith('/comment') && r.request().method() === 'POST');
+      await page.evaluate(() => {
+        const f = document.createElement('form');
+        f.method = 'post';
+        f.action = '/comment';
+        f.innerHTML = '<input name="text" value="hello">';
+        document.body.append(f);
+        f.submit();
+      });
+      const r = await refused;
+      const body = await r.text();
+      const explained = r.status() === 401 && body.includes('role="alert"') && body.includes('Formular') && body.includes('name="r" value="/form-page"');
+      await page.waitForURL(`${GATE}/form-page`, { timeout: 45000 });
+      const back = (await page.locator('#path').textContent()) === '/form-page';
+      return { result: explained && back ? 'explained' : 'unexplained', reasons: [`status=${r.status()}`, `explained=${explained}`, `back=${back}`] };
+    }));
     await scenario('Gate: a pass over pass_per_minute is sent back to the check, and a new solve continues', 'Gate', 'rechecked', () => withBrowser({}, async (b) => {
       const ctx = await b.newContext({ userAgent: ua });
       const page = await ctx.newPage();
       await page.goto(`${GATE}/start`);
       await page.waitForURL(`${GATE}/start`, { timeout: 45000 });
-      // Same-origin requests carry the pass; a redirect means it was refused.
+      // Same-origin requests carry the pass. A script's request that is
+      // refused gets 401, as it would behind nginx.
       const statuses = await page.evaluate(async () => {
         const out = [];
-        for (let i = 0; i < 25; i++) out.push((await fetch(`/r/${i}`, { redirect: 'manual', headers: { accept: 'text/html' } })).type);
+        for (let i = 0; i < 25; i++) out.push((await fetch(`/r/${i}`, { redirect: 'manual', headers: { accept: 'text/html' } })).status);
         return out;
       });
-      const allowed = statuses.filter((t) => t === 'basic').length;
-      // Allowed requests first, then only redirects to the check.
-      const ordered = statuses.every((t, i) => t === (i < allowed ? 'basic' : 'opaqueredirect'));
+      const allowed = statuses.filter((t) => t === 200).length;
+      // Allowed requests first, then only refusals.
+      const ordered = statuses.every((t, i) => t === (i < allowed ? 200 : 401));
       const shown = await page.goto(`${GATE}/after`);
       const rechecked = page.url().includes('/.sweetcaptcha/gate');
       // The check page says why it is shown again.

@@ -11,6 +11,7 @@
 <body><main>
 <h1>{{.Title}}</h1>
 <p>{{.Intro}}</p>
+{{if .Resend}}<p role="alert"><strong>{{.ResendText}}</strong></p>{{end}}
 {{if .Failed}}<p role="alert"><strong>{{.FailedText}}</strong></p>{{end}}
 {{if .Rate}}<p role="status">{{.RateText}}</p>{{end}}
 <noscript><p><strong>{{.NoScript}}</strong></p></noscript>

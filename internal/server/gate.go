@@ -54,7 +54,7 @@ type passClaims struct {
 }
 
 //nolint:misspell // Translations, which an English spell checker misreads.
-var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, language, apply string }{
+var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, resend, language, apply string }{
 	"en": {
 		title:    "One moment, please",
 		intro:    "This site checks that visitors are people before it shows its pages. This usually takes a few seconds and happens once per visit.",
@@ -62,6 +62,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "Continue",
 		failed:   "The check did not succeed. Please try again.",
 		rate:     "You are asked again because this browser made many requests in a short time. This can happen with fast browsing, many open tabs or tools that load pages in advance.",
+		resend:   "Your form was not sent, because the check for this site expired. After the check, please send it again.",
 		language: "Language",
 		apply:    "Apply",
 	},
@@ -72,6 +73,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "Weiter",
 		failed:   "Die Prüfung war nicht erfolgreich. Bitte versuche es erneut.",
 		rate:     "Du wirst erneut gefragt, weil dieser Browser in kurzer Zeit viele Anfragen gestellt hat. Das kann bei schnellem Surfen, vielen offenen Tabs oder Werkzeugen passieren, die Seiten im Voraus laden.",
+		resend:   "Dein Formular wurde nicht gesendet, weil die Prüfung für diese Seite abgelaufen ist. Bitte sende es nach der Prüfung erneut.",
 		language: "Sprache",
 		apply:    "Übernehmen",
 	},
@@ -82,6 +84,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "Continuer",
 		failed:   "La vérification n'a pas abouti. Veuillez réessayer.",
 		rate:     "Une nouvelle vérification est demandée, car ce navigateur a envoyé de nombreuses requêtes en peu de temps. Cela peut arriver en naviguant rapidement, avec de nombreux onglets ouverts ou avec des outils qui chargent les pages à l'avance.",
+		resend:   "Votre formulaire n’a pas été envoyé, car la vérification de ce site a expiré. Après la vérification, veuillez l’envoyer à nouveau.",
 		language: "Langue",
 		apply:    "Appliquer",
 	},
@@ -92,6 +95,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "Continuar",
 		failed:   "La comprobación no se ha completado. Vuelve a intentarlo.",
 		rate:     "Se te pide de nuevo porque este navegador ha hecho muchas solicitudes en poco tiempo. Puede ocurrir al navegar rápido, con muchas pestañas abiertas o con herramientas que cargan páginas por adelantado.",
+		resend:   "Tu formulario no se envió porque la comprobación de este sitio caducó. Después de la comprobación, vuelve a enviarlo.",
 		language: "Idioma",
 		apply:    "Aplicar",
 	},
@@ -102,6 +106,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "Continuar",
 		failed:   "A verificação não foi concluída. Tente novamente.",
 		rate:     "A verificação é pedida novamente porque este navegador fez muitos pedidos em pouco tempo. Isso pode acontecer ao navegar rapidamente, com muitos separadores abertos ou com ferramentas que carregam páginas antecipadamente.",
+		resend:   "O seu formulário não foi enviado porque a verificação deste site expirou. Depois da verificação, envie-o novamente.",
 		language: "Idioma",
 		apply:    "Aplicar",
 	},
@@ -112,6 +117,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "Continua",
 		failed:   "La verifica non è riuscita. Riprova.",
 		rate:     "La verifica viene richiesta di nuovo perché questo browser ha inviato molte richieste in poco tempo. Può succedere navigando velocemente, con molte schede aperte o con strumenti che caricano le pagine in anticipo.",
+		resend:   "Il modulo non è stato inviato perché la verifica per questo sito è scaduta. Dopo la verifica, invialo di nuovo.",
 		language: "Lingua",
 		apply:    "Applica",
 	},
@@ -122,6 +128,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "Doorgaan",
 		failed:   "De controle is niet gelukt. Probeer het opnieuw.",
 		rate:     "Je wordt opnieuw gecontroleerd omdat deze browser in korte tijd veel verzoeken heeft gedaan. Dat kan gebeuren bij snel surfen, veel open tabbladen of hulpmiddelen die pagina's vooraf laden.",
+		resend:   "Je formulier is niet verzonden, omdat de controle voor deze site is verlopen. Verzend het na de controle opnieuw.",
 		language: "Taal",
 		apply:    "Toepassen",
 	},
@@ -132,6 +139,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "Dalej",
 		failed:   "Sprawdzenie się nie powiodło. Spróbuj ponownie.",
 		rate:     "Weryfikacja jest wymagana ponownie, ponieważ ta przeglądarka wysłała wiele żądań w krótkim czasie. Może się to zdarzyć przy szybkim przeglądaniu, wielu otwartych kartach lub narzędziach, które wczytują strony z wyprzedzeniem.",
+		resend:   "Formularz nie został wysłany, ponieważ weryfikacja dla tej strony wygasła. Po weryfikacji wyślij go ponownie.",
 		language: "Język",
 		apply:    "Zastosuj",
 	},
@@ -142,6 +150,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "Pokračovat",
 		failed:   "Ověření se nezdařilo. Zkuste to prosím znovu.",
 		rate:     "Ověření je vyžadováno znovu, protože tento prohlížeč odeslal v krátké době mnoho požadavků. To se může stát při rychlém procházení, s mnoha otevřenými kartami nebo s nástroji, které načítají stránky předem.",
+		resend:   "Formulář nebyl odeslán, protože ověření pro tento web vypršelo. Po ověření jej prosím odešlete znovu.",
 		language: "Jazyk",
 		apply:    "Použít",
 	},
@@ -152,6 +161,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "Fortsätt",
 		failed:   "Kontrollen lyckades inte. Försök igen.",
 		rate:     "Du kontrolleras igen eftersom den här webbläsaren gjorde många förfrågningar på kort tid. Det kan hända vid snabb surfning, många öppna flikar eller verktyg som laddar sidor i förväg.",
+		resend:   "Formuläret skickades inte, eftersom kontrollen för den här webbplatsen har gått ut. Skicka det igen efter kontrollen.",
 		language: "Språk",
 		apply:    "Använd",
 	},
@@ -162,6 +172,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "Продолжить",
 		failed:   "Проверка не пройдена. Попробуйте ещё раз.",
 		rate:     "Проверка запрошена повторно, потому что этот браузер отправил много запросов за короткое время. Так бывает при быстром просмотре, большом числе открытых вкладок или при использовании инструментов, которые загружают страницы заранее.",
+		resend:   "Форма не отправлена, потому что проверка для этого сайта истекла. После проверки отправьте её ещё раз.",
 		language: "Язык",
 		apply:    "Применить",
 	},
@@ -172,6 +183,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "Продовжити",
 		failed:   "Перевірку не пройдено. Спробуйте ще раз.",
 		rate:     "Перевірку запитано повторно, бо цей браузер надіслав багато запитів за короткий час. Так буває під час швидкого перегляду, з багатьма відкритими вкладками або з інструментами, що завантажують сторінки заздалегідь.",
+		resend:   "Форму не надіслано, бо перевірка для цього сайту завершилася. Після перевірки надішліть її ще раз.",
 		language: "Мова",
 		apply:    "Застосувати",
 	},
@@ -182,6 +194,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "Devam",
 		failed:   "Kontrol başarılı olmadı. Lütfen tekrar deneyin.",
 		rate:     "Bu tarayıcı kısa sürede çok sayıda istek gönderdiği için yeniden doğrulama isteniyor. Bu, hızlı gezinirken, çok sayıda sekme açıkken veya sayfaları önceden yükleyen araçlar kullanılırken olabilir.",
+		resend:   "Formunuz gönderilmedi, çünkü bu sitenin doğrulamasının süresi doldu. Doğrulamadan sonra lütfen yeniden gönderin.",
 		language: "Dil",
 		apply:    "Uygula",
 	},
@@ -192,6 +205,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "متابعة",
 		failed:   "لم ينجح التحقق. يُرجى المحاولة مرة أخرى.",
 		rate:     "يُطلب منك التحقق مرة أخرى لأن هذا المتصفح أرسل طلبات كثيرة في وقت قصير. قد يحدث ذلك عند التصفح السريع أو مع فتح علامات تبويب كثيرة أو مع أدوات تحمّل الصفحات مسبقًا.",
+		resend:   "لم يُرسل النموذج لأن صلاحية التحقق لهذا الموقع انتهت. بعد التحقق، يُرجى إرساله مرة أخرى.",
 		language: "اللغة",
 		apply:    "تطبيق",
 	},
@@ -202,6 +216,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "जारी रखें",
 		failed:   "जाँच सफल नहीं हुई। कृपया फिर से कोशिश करें।",
 		rate:     "आपसे दोबारा पूछा जा रहा है क्योंकि इस ब्राउज़र ने कम समय में बहुत सारे अनुरोध भेजे। ऐसा तेज़ ब्राउज़िंग, कई खुले टैब या पेज पहले से लोड करने वाले टूल के कारण हो सकता है।",
+		resend:   "आपका फ़ॉर्म नहीं भेजा गया, क्योंकि इस साइट की जाँच की अवधि समाप्त हो गई। जाँच के बाद कृपया इसे फिर से भेजें।",
 		language: "भाषा",
 		apply:    "लागू करें",
 	},
@@ -212,6 +227,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "Lanjutkan",
 		failed:   "Pemeriksaan tidak berhasil. Silakan coba lagi.",
 		rate:     "Anda diminta lagi karena browser ini membuat banyak permintaan dalam waktu singkat. Ini bisa terjadi saat menjelajah dengan cepat, membuka banyak tab, atau memakai alat yang memuat halaman lebih dulu.",
+		resend:   "Formulir Anda tidak terkirim karena pemeriksaan untuk situs ini kedaluwarsa. Setelah pemeriksaan, kirim lagi.",
 		language: "Bahasa",
 		apply:    "Terapkan",
 	},
@@ -222,6 +238,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "Tiếp tục",
 		failed:   "Kiểm tra không thành công. Vui lòng thử lại.",
 		rate:     "Bạn được yêu cầu kiểm tra lại vì trình duyệt này đã gửi nhiều yêu cầu trong thời gian ngắn. Điều này có thể xảy ra khi duyệt web nhanh, mở nhiều thẻ hoặc dùng công cụ tải trước trang.",
+		resend:   "Biểu mẫu của bạn chưa được gửi vì lượt kiểm tra cho trang này đã hết hạn. Sau khi kiểm tra, vui lòng gửi lại.",
 		language: "Ngôn ngữ",
 		apply:    "Áp dụng",
 	},
@@ -232,6 +249,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "继续",
 		failed:   "检查未通过，请重试。",
 		rate:     "由于此浏览器在短时间内发出了大量请求，因此需要再次验证。快速浏览、打开许多标签页或使用预先加载网页的工具时可能会出现这种情况。",
+		resend:   "您的表单未发送，因为本网站的验证已过期。验证后请重新发送。",
 		language: "语言",
 		apply:    "应用",
 	},
@@ -242,6 +260,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "繼續",
 		failed:   "檢查未通過，請再試一次。",
 		rate:     "由於此瀏覽器在短時間內發出了大量請求，因此需要再次驗證。快速瀏覽、開啟許多分頁或使用預先載入網頁的工具時可能會發生這種情況。",
+		resend:   "您的表單未送出，因為本網站的驗證已過期。驗證後請重新送出。",
 		language: "語言",
 		apply:    "套用",
 	},
@@ -252,6 +271,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "続ける",
 		failed:   "確認できませんでした。もう一度お試しください。",
 		rate:     "このブラウザが短時間に多くのリクエストを送信したため、もう一度確認しています。すばやい閲覧、多数のタブ、ページを事前に読み込むツールなどで起こることがあります。",
+		resend:   "このサイトの確認の有効期限が切れたため、フォームは送信されませんでした。確認後にもう一度送信してください。",
 		language: "言語",
 		apply:    "適用",
 	},
@@ -262,6 +282,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, la
 		cont:     "계속",
 		failed:   "확인에 실패했습니다. 다시 시도해 주세요.",
 		rate:     "이 브라우저가 짧은 시간에 많은 요청을 보내서 다시 확인하고 있습니다. 빠르게 탐색하거나 탭을 많이 열어 두거나 페이지를 미리 불러오는 도구를 사용할 때 생길 수 있습니다.",
+		resend:   "이 사이트의 확인이 만료되어 양식이 전송되지 않았습니다. 확인 후 다시 보내 주세요.",
 		language: "언어",
 		apply:    "적용",
 	},
@@ -498,6 +519,25 @@ func (s *Server) navigational(r *http.Request) bool {
 	return accept == "" || strings.Contains(accept, "text/html") || strings.Contains(accept, "*/*")
 }
 
+// formNavigation reports whether the request is a browser sending a form as a
+// page load, as opposed to a script's request or a page load by GET.
+func (s *Server) formNavigation(r *http.Request) bool {
+	if m := s.gateMethod(r); m != http.MethodPost {
+		return false
+	}
+	return r.Header.Get("Sec-Fetch-Mode") == "navigate" && strings.Contains(r.Header.Get("Accept"), "text/html")
+}
+
+// formReturn is where the check page returns to after a form was refused: the
+// page the form was on, if the browser named one on the same host. host is the
+// gate host, without a port.
+func formReturn(r *http.Request, host string) string {
+	if u, err := url.Parse(r.Header.Get("Referer")); err == nil && u.Host != "" && strings.EqualFold(strings.TrimSuffix(u.Hostname(), "."), host) {
+		return safeReturn(u.RequestURI())
+	}
+	return "/"
+}
+
 func (s *Server) handleGateAuth(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	host := s.gateHost(r)
@@ -548,6 +588,13 @@ func (s *Server) handleGateAuth(w http.ResponseWriter, r *http.Request) {
 	}
 	s.stats.Add(r.Context(), g.SiteRef.Name, stats.GateChallenge)
 	w.Header().Set(headerGate, challenge)
+	// A person who sends a form after their pass expired gets the check page in
+	// place of a bare 401. It says the form was not sent, and returns to the
+	// page the form was on.
+	if r.URL.Query().Get("status") != "401" && s.formNavigation(r) {
+		s.renderGate(w, r, g, formReturn(r, host), gateNoteResend, http.StatusUnauthorized)
+		return
+	}
 	if r.URL.Query().Get("status") == "401" || !s.navigational(r) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.WriteHeader(http.StatusUnauthorized)
@@ -735,7 +782,14 @@ func safeReturn(target string) string {
 	return target
 }
 
-func (s *Server) renderGate(w http.ResponseWriter, r *http.Request, g *config.Gate, target string, failed bool, status int) {
+// Notes the gate page can show above the check.
+const (
+	gateNoteNone   = ""
+	gateNoteFailed = "failed"
+	gateNoteResend = "resend"
+)
+
+func (s *Server) renderGate(w http.ResponseWriter, r *http.Request, g *config.Gate, target, note string, status int) {
 	// The page and the widget share the visitor's language. The check form
 	// carries it, so a failed check is shown in the language the visitor chose.
 	hl := r.URL.Query().Get("hl")
@@ -757,7 +811,7 @@ func (s *Server) renderGate(w http.ResponseWriter, r *http.Request, g *config.Ga
 	w.WriteHeader(status)
 	err := gatePage.Execute(w, map[string]any{
 		"Lang": lang, "RTL": rtlLanguages[lang], "Title": t.title, "Intro": t.intro, "NoScript": t.noscript, "Continue": t.cont,
-		"Failed": failed, "FailedText": t.failed, "Rate": s.passOverRateNow(r, g), "RateText": t.rate, "CSS": demoStyle,
+		"Failed": note == gateNoteFailed, "FailedText": t.failed, "Resend": note == gateNoteResend, "ResendText": t.resend, "Rate": s.passOverRateNow(r, g), "RateText": t.rate, "CSS": demoStyle,
 		"Loader": g.CaptchaURL + "/v1/api.js", "SiteKey": g.SiteRef.SiteKey, "Return": target,
 		"Action": gatePrefix + "/pass", "Script": gatePrefix + "/gate.js", "HL": widgetLang,
 		"Page": gatePrefix + "/gate", "Languages": languageOptions(SupportedLanguages, widgetLang),
@@ -775,7 +829,7 @@ func (s *Server) handleGatePage(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	s.renderGate(w, r, g, safeReturn(r.URL.Query().Get("r")), false, http.StatusOK)
+	s.renderGate(w, r, g, safeReturn(r.URL.Query().Get("r")), gateNoteNone, http.StatusOK)
 }
 
 func (s *Server) handleGatePass(w http.ResponseWriter, r *http.Request) {
@@ -799,7 +853,7 @@ func (s *Server) handleGatePass(w http.ResponseWriter, r *http.Request) {
 	out := s.verify(r.Context(), verifyParams{Secret: site.Secret, Response: r.PostForm.Get("sc-response"), RemoteIP: remote})
 	if out.err != "" || out.token.Action != gateAction || !strings.EqualFold(out.token.Host, host) {
 		s.stats.Add(r.Context(), site.Name, stats.VerifyFail)
-		s.renderGate(w, r, g, target, true, http.StatusForbidden)
+		s.renderGate(w, r, g, target, gateNoteFailed, http.StatusForbidden)
 		return
 	}
 	s.stats.Add(r.Context(), site.Name, stats.Verified)
