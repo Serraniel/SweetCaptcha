@@ -339,6 +339,28 @@ async function run() {
     if (content > height + 1) cut.push(`frame content ${content}px in a ${Math.round(height)}px frame`);
     return cut.length ? { result: 'clipped', reasons: cut } : { result: 'fits', reasons: [] };
   }));
+  // A network over the hard limit is told to wait, and the longer message must
+  // still fit the widget, with text spacing too.
+  const LANGS = ['en', 'de', 'fr', 'es', 'pt', 'it', 'nl', 'pl', 'cs', 'sv', 'ru', 'uk', 'tr', 'ar', 'hi', 'id', 'vi', 'zh-CN', 'zh-TW', 'ja', 'ko'];
+  // Plus the plain failure in Ukrainian, whose texts are among the longest.
+  const errorCases = [...LANGS.map((l) => [l, 'rate-limited']), ['uk', 'challenge-failed']];
+  for (const [locale, code] of errorCases) await scenario(`Error ${code} (${locale}): the widget says what happened, and the text fits`, 'Accessibility', 'fits', () => withContext({ locale }, async (page) => {
+    await page.route('**/v1/challenge', (r) => r.fulfill({ status: code === 'rate-limited' ? 429 : 503, contentType: 'application/json', body: JSON.stringify({ error: code }) }));
+    await page.goto(`${BASE}/demo/?k=lab_standard`);
+    await page.waitForFunction(() => document.querySelector('iframe'));
+    const frame = widgetFrame(page);
+    await frame.locator('.badge [role=status]').waitFor({ timeout: 15000 });
+    const text = await frame.locator('.badge [role=status]').textContent();
+    const failed = await frame.evaluate(() => document.documentElement.lang);
+    if (text.length < 8) return { result: 'wrong-message', reasons: [text, failed] };
+    await frame.addStyleTag({ content: SPACING });
+    await page.waitForTimeout(300);
+    const height = (await page.locator('iframe').boundingBox()).height;
+    const content = await frame.evaluate(() => document.documentElement.scrollHeight);
+    const cut = await clipped(frame);
+    if (content > height + 1) cut.push(`frame content ${content}px in a ${Math.round(height)}px frame`);
+    return cut.length ? { result: 'clipped', reasons: cut } : { result: 'fits', reasons: [] };
+  }));
   for (const family of FAMILIES) {
     await scenario(`Text spacing: ${family} task shows all its text`, 'Accessibility', 'fits', () => withContext({}, async (page) => {
       const frame = await openTaskByKeyboard(page, family);

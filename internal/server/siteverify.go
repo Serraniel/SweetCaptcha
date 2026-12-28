@@ -166,6 +166,7 @@ func (s *Server) siteverify(f flavor) http.HandlerFunc {
 		// Only invalid secrets are throttled. Invalid tokens are normal: a site's
 		// backend relays whatever bots send, and must never be locked out for it.
 		if s.throttled(r, "secret") {
+			w.Header().Set("Retry-After", retryAfterFailures)
 			writeJSON(w, http.StatusTooManyRequests, format(f, verifyOutcome{err: errBadRequest}))
 			return
 		}

@@ -226,6 +226,7 @@ func (s *Server) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
 	want := []byte("Bearer " + s.cfg.Admin.Token)
 	return func(w http.ResponseWriter, r *http.Request) {
 		if s.throttled(r, "admin") {
+			w.Header().Set("Retry-After", retryAfterFailures)
 			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate-limited"})
 			return
 		}
@@ -244,6 +245,10 @@ const (
 	failureLimit  = 20
 	failureWindow = 10 * time.Minute
 )
+
+// retryAfterFailures is the Retry-After value, in seconds, once an address is
+// refused for failed authentications: the window they are counted in.
+var retryAfterFailures = strconv.Itoa(int(failureWindow / time.Second))
 
 func (s *Server) failureKey(r *http.Request, scope string) string {
 	addr := s.clientAddr(r)
