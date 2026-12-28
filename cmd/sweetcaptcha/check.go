@@ -32,6 +32,12 @@ func configWarnings(cfg *config.Config) []string {
 		w = append(w, "gates are configured but server.trusted_proxies is empty: forwarded headers are ignored, so every gate request answers 403")
 	}
 	for _, s := range cfg.Sites {
+		switch s.TestMode {
+		case "pass":
+			w = append(w, fmt.Sprintf("site %q has test_mode: pass: every request gets a valid token without any check; never use it in production", s.Name))
+		case "fail":
+			w = append(w, fmt.Sprintf("site %q has test_mode: fail: every verification fails, so no visitor can send its forms", s.Name))
+		}
 		if s.Policy.ScoreOnly {
 			w = append(w, fmt.Sprintf("site %q is score_only: every request gets a token, so your backend must check score itself", s.Name))
 		}
