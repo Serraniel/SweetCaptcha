@@ -62,6 +62,7 @@ Each row gives the route, what defends against it today, and what is left.
 | The site checks only `success` | `score_only` is off by default, so low scores mean a task | Sites that turn on `score_only` must check `score`. |
 | The site never calls siteverify | None possible | Documentation only |
 | The secret ends up in the browser | Documentation only | Integrator error |
+| The secret ends up in access logs | A valid secret sent in the siteverify URL still works, but is counted as `verify_secret_in_url` and logged once an hour per site, without the secret | Integrations that keep sending it there until the operator moves it to the body and rotates it |
 
 ### Attacks on the service
 
@@ -70,6 +71,7 @@ Each row gives the route, what defends against it today, and what is left.
 | Flood challenge requests | Per-address rate limit with HTTP 429; work grows on a log scale with load | Distributed floods, which the operator's own edge protection must handle |
 | Make puzzle generation expensive | A puzzle costs about 20-50 ms and is only reached after proof of work | A distributed attacker who pays the work can still add server load. |
 | Brute-force the admin token | Constant-time comparison; failures throttled per address | None known |
+| Inject script into the admin page | Values are rendered as text; the page's CSP allows only its own script, by hash | None known |
 | Brute-force site secrets at siteverify | Constant-time comparison; secrets are at least 16 characters; invalid secrets throttled per address | None known |
 | Forge `X-Forwarded-For` | Believed only from configured trusted proxies; all header lines are read, so a proxy that appends its own line still wins; conflicting host, target or method headers are not believed | Misconfigured `trusted_proxies` |
 | Read raw signals from storage | Raw signals are never stored | None known |
