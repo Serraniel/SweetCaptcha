@@ -43,7 +43,7 @@ Setups where real people are most often locked out. Automated rows run in `npm r
 | Voice control answering a task (Dragon, Windows Voice Access, macOS Voice Control) | Manual | The task accepts a right answer, or the wait path. Some tools jump the pointer onto targets, which the task-input check treats like a driver | Not tested yet |
 | Older or niche browsers (Pale Moon, 32-bit builds) | Manual | Pass or checkbox | Not tested yet |
 
-Visitors who get stuck see a Help link in the widget's error states. It leads to `/v1/help`, which gives practical steps in English or German, without describing what the detection looks at.
+Visitors who get stuck see a Help link in the widget's error states. It leads to `/v1/help`, which gives practical steps in the widget's 21 languages, without describing what the detection looks at.
 
 ## Testing with people
 

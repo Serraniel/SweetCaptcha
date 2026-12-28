@@ -52,6 +52,7 @@ type passClaims struct {
 	Issued int64 `json:"i,omitempty"`
 }
 
+//nolint:misspell // Translations, which an English spell checker misreads.
 var gateText = map[string]struct{ title, intro, noscript, cont, failed, language, apply string }{
 	"en": {
 		title:    "One moment, please",
@@ -70,6 +71,177 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		failed:   "Die Prüfung war nicht erfolgreich. Bitte versuche es erneut.",
 		language: "Sprache",
 		apply:    "Übernehmen",
+	},
+	"fr": {
+		title:    "Un instant, s'il vous plaît",
+		intro:    "Ce site vérifie que ses visiteurs sont des personnes avant d'afficher ses pages. Cela prend généralement quelques secondes et n'a lieu qu'une fois par visite.",
+		noscript: "Cette vérification nécessite JavaScript. Autorisez-le pour ce site et rechargez la page.",
+		cont:     "Continuer",
+		failed:   "La vérification n'a pas abouti. Veuillez réessayer.",
+		language: "Langue",
+		apply:    "Appliquer",
+	},
+	"es": {
+		title:    "Un momento, por favor",
+		intro:    "Este sitio comprueba que sus visitantes son personas antes de mostrar sus páginas. Suele tardar unos segundos y ocurre una vez por visita.",
+		noscript: "Esta comprobación necesita JavaScript. Permítelo para este sitio y recarga la página.",
+		cont:     "Continuar",
+		failed:   "La comprobación no se ha completado. Vuelve a intentarlo.",
+		language: "Idioma",
+		apply:    "Aplicar",
+	},
+	"pt": {
+		title:    "Um momento, por favor",
+		intro:    "Este site verifica se os visitantes são pessoas antes de mostrar suas páginas. Isso costuma levar alguns segundos e acontece uma vez por visita.",
+		noscript: "Esta verificação precisa de JavaScript. Permita-o para este site e recarregue a página.",
+		cont:     "Continuar",
+		failed:   "A verificação não foi concluída. Tente novamente.",
+		language: "Idioma",
+		apply:    "Aplicar",
+	},
+	"it": {
+		title:    "Un momento, per favore",
+		intro:    "Questo sito verifica che i visitatori siano persone prima di mostrare le sue pagine. Di solito richiede pochi secondi e avviene una volta per visita.",
+		noscript: "Questa verifica richiede JavaScript. Consentilo per questo sito e ricarica la pagina.",
+		cont:     "Continua",
+		failed:   "La verifica non è riuscita. Riprova.",
+		language: "Lingua",
+		apply:    "Applica",
+	},
+	"nl": {
+		title:    "Een ogenblik geduld",
+		intro:    "Deze site controleert of bezoekers mensen zijn voordat de pagina's worden getoond. Dat duurt meestal een paar seconden en gebeurt één keer per bezoek.",
+		noscript: "Deze controle heeft JavaScript nodig. Sta het toe voor deze site en laad de pagina opnieuw.",
+		cont:     "Doorgaan",
+		failed:   "De controle is niet gelukt. Probeer het opnieuw.",
+		language: "Taal",
+		apply:    "Toepassen",
+	},
+	"pl": {
+		title:    "Chwileczkę",
+		intro:    "Ta strona sprawdza, czy odwiedzający są ludźmi, zanim pokaże swoje treści. Zwykle trwa to kilka sekund i odbywa się raz na wizytę.",
+		noscript: "To sprawdzenie wymaga JavaScriptu. Zezwól na niego dla tej strony i odśwież ją.",
+		cont:     "Dalej",
+		failed:   "Sprawdzenie się nie powiodło. Spróbuj ponownie.",
+		language: "Język",
+		apply:    "Zastosuj",
+	},
+	"cs": {
+		title:    "Chvíli strpení",
+		intro:    "Tento web před zobrazením stránek ověřuje, že návštěvníci jsou lidé. Obvykle to trvá několik sekund a proběhne jednou za návštěvu.",
+		noscript: "Toto ověření vyžaduje JavaScript. Povolte ho pro tento web a načtěte stránku znovu.",
+		cont:     "Pokračovat",
+		failed:   "Ověření se nezdařilo. Zkuste to prosím znovu.",
+		language: "Jazyk",
+		apply:    "Použít",
+	},
+	"sv": {
+		title:    "Ett ögonblick",
+		intro:    "Den här webbplatsen kontrollerar att besökare är människor innan den visar sina sidor. Det tar oftast några sekunder och sker en gång per besök.",
+		noscript: "Kontrollen behöver JavaScript. Tillåt det för den här webbplatsen och ladda om sidan.",
+		cont:     "Fortsätt",
+		failed:   "Kontrollen lyckades inte. Försök igen.",
+		language: "Språk",
+		apply:    "Använd",
+	},
+	"ru": {
+		title:    "Минутку, пожалуйста",
+		intro:    "Прежде чем показать страницы, этот сайт проверяет, что посетители — люди. Обычно это занимает несколько секунд и происходит один раз за посещение.",
+		noscript: "Для проверки нужен JavaScript. Разрешите его для этого сайта и обновите страницу.",
+		cont:     "Продолжить",
+		failed:   "Проверка не пройдена. Попробуйте ещё раз.",
+		language: "Язык",
+		apply:    "Применить",
+	},
+	"uk": {
+		title:    "Хвилинку, будь ласка",
+		intro:    "Перш ніж показати сторінки, цей сайт перевіряє, що відвідувачі — люди. Зазвичай це триває кілька секунд і відбувається один раз за відвідування.",
+		noscript: "Для перевірки потрібен JavaScript. Дозвольте його для цього сайту й оновіть сторінку.",
+		cont:     "Продовжити",
+		failed:   "Перевірку не пройдено. Спробуйте ще раз.",
+		language: "Мова",
+		apply:    "Застосувати",
+	},
+	"tr": {
+		title:    "Lütfen bir dakika",
+		intro:    "Bu site, sayfalarını göstermeden önce ziyaretçilerin insan olduğunu doğrular. Bu genellikle birkaç saniye sürer ve her ziyarette bir kez yapılır.",
+		noscript: "Bu kontrol için JavaScript gerekir. Bu site için izin verin ve sayfayı yenileyin.",
+		cont:     "Devam",
+		failed:   "Kontrol başarılı olmadı. Lütfen tekrar deneyin.",
+		language: "Dil",
+		apply:    "Uygula",
+	},
+	"ar": {
+		title:    "لحظة من فضلك",
+		intro:    "يتحقق هذا الموقع من أن زواره بشر قبل أن يعرض صفحاته. يستغرق ذلك عادةً بضع ثوانٍ ويحدث مرة واحدة في كل زيارة.",
+		noscript: "يحتاج هذا التحقق إلى JavaScript. اسمح به لهذا الموقع ثم أعد تحميل الصفحة.",
+		cont:     "متابعة",
+		failed:   "لم ينجح التحقق. يُرجى المحاولة مرة أخرى.",
+		language: "اللغة",
+		apply:    "تطبيق",
+	},
+	"hi": {
+		title:    "कृपया एक क्षण रुकें",
+		intro:    "यह साइट अपने पेज दिखाने से पहले जाँचती है कि आगंतुक इंसान हैं। इसमें आमतौर पर कुछ सेकंड लगते हैं और यह हर विज़िट में एक बार होता है।",
+		noscript: "इस जाँच के लिए JavaScript चाहिए। कृपया इस साइट के लिए इसकी अनुमति दें और पेज फिर से लोड करें।",
+		cont:     "जारी रखें",
+		failed:   "जाँच सफल नहीं हुई। कृपया फिर से कोशिश करें।",
+		language: "भाषा",
+		apply:    "लागू करें",
+	},
+	"id": {
+		title:    "Mohon tunggu sebentar",
+		intro:    "Situs ini memeriksa bahwa pengunjungnya manusia sebelum menampilkan halamannya. Biasanya hanya beberapa detik dan dilakukan sekali per kunjungan.",
+		noscript: "Pemeriksaan ini memerlukan JavaScript. Izinkan untuk situs ini lalu muat ulang halaman.",
+		cont:     "Lanjutkan",
+		failed:   "Pemeriksaan tidak berhasil. Silakan coba lagi.",
+		language: "Bahasa",
+		apply:    "Terapkan",
+	},
+	"vi": {
+		title:    "Vui lòng chờ một chút",
+		intro:    "Trang này kiểm tra để chắc chắn khách truy cập là người trước khi hiển thị nội dung. Việc này thường mất vài giây và chỉ diễn ra một lần mỗi lượt truy cập.",
+		noscript: "Bước kiểm tra này cần JavaScript. Hãy cho phép JavaScript cho trang này rồi tải lại trang.",
+		cont:     "Tiếp tục",
+		failed:   "Kiểm tra không thành công. Vui lòng thử lại.",
+		language: "Ngôn ngữ",
+		apply:    "Áp dụng",
+	},
+	"zh": {
+		title:    "请稍候",
+		intro:    "本站在显示页面之前会确认访问者是真人。这通常只需几秒钟，每次访问只进行一次。",
+		noscript: "此检查需要 JavaScript。请允许本站运行 JavaScript 并刷新页面。",
+		cont:     "继续",
+		failed:   "检查未通过，请重试。",
+		language: "语言",
+		apply:    "应用",
+	},
+	"zh-TW": {
+		title:    "請稍候",
+		intro:    "本站在顯示頁面之前會確認訪客是真人。這通常只需要幾秒鐘，每次造訪只會進行一次。",
+		noscript: "此檢查需要 JavaScript。請允許本站執行 JavaScript 並重新載入頁面。",
+		cont:     "繼續",
+		failed:   "檢查未通過，請再試一次。",
+		language: "語言",
+		apply:    "套用",
+	},
+	"ja": {
+		title:    "少々お待ちください",
+		intro:    "このサイトでは、ページを表示する前に訪問者が人間であることを確認しています。通常は数秒で終わり、訪問ごとに一度だけ行われます。",
+		noscript: "この確認には JavaScript が必要です。このサイトで JavaScript を許可し、ページを再読み込みしてください。",
+		cont:     "続ける",
+		failed:   "確認できませんでした。もう一度お試しください。",
+		language: "言語",
+		apply:    "適用",
+	},
+	"ko": {
+		title:    "잠시만 기다려 주세요",
+		intro:    "이 사이트는 페이지를 보여 주기 전에 방문자가 사람인지 확인합니다. 보통 몇 초면 끝나며 방문할 때마다 한 번만 진행됩니다.",
+		noscript: "이 확인에는 JavaScript가 필요합니다. 이 사이트에서 JavaScript를 허용한 뒤 페이지를 새로 고치세요.",
+		cont:     "계속",
+		failed:   "확인에 실패했습니다. 다시 시도해 주세요.",
+		language: "언어",
+		apply:    "적용",
 	},
 }
 
@@ -441,8 +613,7 @@ func safeReturn(target string) string {
 }
 
 func (s *Server) renderGate(w http.ResponseWriter, r *http.Request, g *config.Gate, target string, failed bool, status int) {
-	// The widget speaks every supported language; the page's own text falls
-	// back to English where it has no translation.
+	// The page and the widget share the visitor's language.
 	widgetLang := pickLanguage(r.URL.Query().Get("hl"), r.Header.Get("Accept-Language"), "")
 	lang := widgetLang
 	t, ok := gateText[lang]
@@ -457,7 +628,7 @@ func (s *Server) renderGate(w http.ResponseWriter, r *http.Request, g *config.Ga
 		"; connect-src "+g.CaptchaURL+"; img-src 'self' data:; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 	w.WriteHeader(status)
 	err := gatePage.Execute(w, map[string]any{
-		"Lang": lang, "Title": t.title, "Intro": t.intro, "NoScript": t.noscript, "Continue": t.cont,
+		"Lang": lang, "RTL": rtlLanguages[lang], "Title": t.title, "Intro": t.intro, "NoScript": t.noscript, "Continue": t.cont,
 		"Failed": failed, "FailedText": t.failed, "CSS": demoStyle,
 		"Loader": g.CaptchaURL + "/v1/api.js", "SiteKey": g.SiteRef.SiteKey, "Return": target,
 		"Action": gatePrefix + "/pass", "Script": gatePrefix + "/gate.js", "HL": widgetLang,

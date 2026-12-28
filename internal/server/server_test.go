@@ -540,8 +540,14 @@ func TestHelpPage(t *testing.T) {
 	if body := get("k="+strictKey, "de-DE"); !strings.Contains(body, "Hilfe zur Überprüfung") {
 		t.Error("German help not served")
 	}
-	if body := get("k="+strictKey, "ja"); !strings.Contains(body, "Verification help") {
-		t.Error("untranslated language should fall back to English")
+	if body := get("k="+strictKey, "ja"); !strings.Contains(body, "確認についてのヘルプ") {
+		t.Error("Japanese help not served")
+	}
+	if body := get("k="+strictKey, "ar"); !strings.Contains(body, `<html lang="ar" dir="rtl">`) {
+		t.Error("Arabic help not right-to-left")
+	}
+	if body := get("k="+strictKey, "fi"); !strings.Contains(body, "Verification help") || !strings.Contains(body, `lang="ko"`) {
+		t.Error("unsupported language should fall back to English, with every language in the menu")
 	}
 	if body := get("k=%3Cscript%3E&l=%3Cscript%3E", ""); strings.Contains(body, "<script>") {
 		t.Error("unescaped input on the help page")
