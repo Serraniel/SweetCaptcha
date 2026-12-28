@@ -43,6 +43,7 @@ Each row gives the route, what defends against it today, and what is left.
 | Guess puzzle answers | One answer per puzzle, three attempts. Per attempt: line trace and stack order 1 in 30, kinetic 1 in 511 or less, gap rings 1 in 4,095 or less | Three guesses at line trace or stack order pass about 10% of the time. That is why tasks go only to questionable clients, and why repeated attempts raise the per-address counters. |
 | Take the wait path instead of a puzzle | Only offered to clients without contradictions; at most 5 per hour per address; a minimum of 8 seconds; reported as `via: wait` | Residential proxies multiply the quota. Sites that ignore `via` accept these tokens. |
 | Pay human solvers | Optional `bind_client` | Solvers on the bot's own network, or proxied through it |
+| Keep a task open longer, for a slow solver | "More time" keeps the same task and its single answer; at most 6 extensions, about 35 minutes in all; each needs the stored task and the session evidence; counted as `puzzle_extended` | A farm gets up to 35 minutes per task instead of 5. A rising `puzzle_extended` count without more passes points to it. |
 
 ### Misusing tokens
 
@@ -105,6 +106,7 @@ Proposals 2 to 5 are implemented (issues #26, #27, #28 and #29). Proposal 1 is a
 | Reach a protected path through an allow rule | Allow paths match only canonical paths; `..`, duplicate or encoded slashes and dots, `;`, `#`, and encoded `%`, `#` and `?` never match; deny paths apply before network and agent allowances | A path rule that is broader than intended, which the operator controls. |
 | Pretend to be a search engine | Forward-confirmed reverse DNS against the crawler's own domains | None known for the listed crawlers. |
 | Replay a signed agent's request | Signatures expire within 24 hours; signatures with a nonce are accepted once; `require_nonce` refuses signatures without one, and `max_age` shortens the window | Without `require_nonce`, a captured signature without a nonce works until it expires. |
+| Use the form-refused page to redirect elsewhere | The page returns only to a path taken from a same-host `Referer`, through the same check as every return path | None known. |
 | Bypass the proxy | Only the proxy's own configuration | A site reachable without the proxy is not protected. |
 
 ## What an operator should do
