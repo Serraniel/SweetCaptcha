@@ -69,6 +69,19 @@ jobs:
         env:
           SC_TEST_VALKEY: redis://localhost:6379/15
       - run: go test -race -tags strictonly ./internal/server ./internal/config
+      # The shipped configurations must stay valid. The example's only warning
+      # is the demo it turns on for the quick start.
+      - name: Check the example and lab configurations
+        run: |
+          go run ./cmd/sweetcaptcha check --config lab/config.yaml
+          out=$(go run ./cmd/sweetcaptcha check --config config/sweetcaptcha.example.yaml)
+          echo "$out"
+          test "$(grep -c '^warning:' <<<"$out")" = 1 && grep -q 'server.demo' <<<"$out"
+        env:
+          SWEETCAPTCHA_MASTER_KEY: "abababababababababababababababababababababababababababababababab"
+          SWEETCAPTCHA_ADMIN_TOKEN: "ci-admin-token-for-config-check-only"
+          SWEETCAPTCHA_DEMO_SECRET: "ci-demo-secret-value-1"
+          SWEETCAPTCHA_DEMO_STRICT_SECRET: "ci-demo-secret-value-2"
       - name: Strict build must not link detection code
         run: |
           if go list -tags strictonly -deps ./cmd/sweetcaptcha | grep -E 'SweetCaptcha/internal/(risk|tlsfp|ipdata|puzzle)$'; then
