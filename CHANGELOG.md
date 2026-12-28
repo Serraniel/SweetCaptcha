@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.2](https://github.com/Serraniel/SweetCaptcha/compare/v0.10.1...v0.10.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* keep selections and buttons visible in forced colours ([#219](https://github.com/Serraniel/SweetCaptcha/issues/219)) ([fbef4fd](https://github.com/Serraniel/SweetCaptcha/commit/fbef4fdfd1790a59e36af90ffeb73b7813fc2b63)), refs [#217](https://github.com/Serraniel/SweetCaptcha/issues/217) [#218](https://github.com/Serraniel/SweetCaptcha/issues/218)
+
 ## [0.10.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.10.0...v0.10.1) (2026-12-28)
 
 
