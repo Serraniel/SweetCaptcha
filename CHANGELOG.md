@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.21.0...v0.22.0) (2026-12-28)
+
+
+### Features
+
+* **gate:** report-only mode for safe rollout ([#288](https://github.com/Serraniel/SweetCaptcha/issues/288)) ([83aeb25](https://github.com/Serraniel/SweetCaptcha/commit/83aeb25ab6fc240633776a8a039542863baedcc1)), refs [#287](https://github.com/Serraniel/SweetCaptcha/issues/287)
+
 ## [0.21.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.20.0...v0.21.0) (2026-12-28)
 
 
