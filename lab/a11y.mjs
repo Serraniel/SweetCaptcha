@@ -247,11 +247,15 @@ async function run() {
   } finally {
     gate.close();
   }
-  await scenario('Help page: no serious axe findings', 'Accessibility', 'clean', () => withContext({}, async (page) => {
-    await page.goto(`${BASE}/v1/help?k=lab_standard&l=en`);
-    const violations = await axe(page);
-    return violations.length ? { result: 'axe', reasons: violations } : { result: 'clean', reasons: [] };
-  }));
+  for (const hl of ['en', 'de', 'ar']) {
+    await scenario(`Help page (${hl}): no serious axe findings`, 'Accessibility', 'clean', () => withContext({}, async (page) => {
+      await page.goto(`${BASE}/v1/help?k=lab_standard&l=${hl}`);
+      const html = page.locator('html');
+      if ((await html.getAttribute('lang')) !== hl || ((await html.getAttribute('dir')) === 'rtl') !== (hl === 'ar')) return { result: 'wrong-language', reasons: [] };
+      const violations = await axe(page);
+      return violations.length ? { result: 'axe', reasons: violations } : { result: 'clean', reasons: [] };
+    }));
+  }
 }
 
 const proc = buildAndStart();
