@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.5](https://github.com/Serraniel/SweetCaptcha/compare/v0.10.4...v0.10.5) (2026-12-28)
+
+
+### Security
+
+* warn when a site secret is sent in the siteverify URL ([#228](https://github.com/Serraniel/SweetCaptcha/issues/228)) ([001dc42](https://github.com/Serraniel/SweetCaptcha/commit/001dc42fa4e7aad8ea0fa392fb9057a8003c6683)), refs [#227](https://github.com/Serraniel/SweetCaptcha/issues/227)
+
 ## [0.10.4](https://github.com/Serraniel/SweetCaptcha/compare/v0.10.3...v0.10.4) (2026-12-28)
 
 
