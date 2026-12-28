@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.11.1...v0.12.0) (2026-12-28)
+
+
+### Features
+
+* **check:** warn about broad trusted_proxies, score_only and unbound gate passes ([#244](https://github.com/Serraniel/SweetCaptcha/issues/244)) ([829069c](https://github.com/Serraniel/SweetCaptcha/commit/829069ca2226ec334fce50b6d17ba4f4ad5bee88)), refs [#243](https://github.com/Serraniel/SweetCaptcha/issues/243)
+
 ## [0.11.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.11.0...v0.11.1) (2026-12-28)
 
 
