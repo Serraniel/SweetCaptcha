@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	pathpkg "path"
+	"strconv"
 	"strings"
 	"time"
 
@@ -53,13 +54,14 @@ type passClaims struct {
 }
 
 //nolint:misspell // Translations, which an English spell checker misreads.
-var gateText = map[string]struct{ title, intro, noscript, cont, failed, language, apply string }{
+var gateText = map[string]struct{ title, intro, noscript, cont, failed, rate, language, apply string }{
 	"en": {
 		title:    "One moment, please",
 		intro:    "This site checks that visitors are people before it shows its pages. This usually takes a few seconds and happens once per visit.",
 		noscript: "This check needs JavaScript. Please allow it for this site and reload the page.",
 		cont:     "Continue",
 		failed:   "The check did not succeed. Please try again.",
+		rate:     "You are asked again because this browser made many requests in a short time. This can happen with fast browsing, many open tabs or tools that load pages in advance.",
 		language: "Language",
 		apply:    "Apply",
 	},
@@ -69,6 +71,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "Diese Prüfung braucht JavaScript. Bitte erlaube es für diese Seite und lade sie neu.",
 		cont:     "Weiter",
 		failed:   "Die Prüfung war nicht erfolgreich. Bitte versuche es erneut.",
+		rate:     "Du wirst erneut gefragt, weil dieser Browser in kurzer Zeit viele Anfragen gestellt hat. Das kann bei schnellem Surfen, vielen offenen Tabs oder Werkzeugen passieren, die Seiten im Voraus laden.",
 		language: "Sprache",
 		apply:    "Übernehmen",
 	},
@@ -78,6 +81,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "Cette vérification nécessite JavaScript. Autorisez-le pour ce site et rechargez la page.",
 		cont:     "Continuer",
 		failed:   "La vérification n'a pas abouti. Veuillez réessayer.",
+		rate:     "Une nouvelle vérification est demandée, car ce navigateur a envoyé de nombreuses requêtes en peu de temps. Cela peut arriver en naviguant rapidement, avec de nombreux onglets ouverts ou avec des outils qui chargent les pages à l'avance.",
 		language: "Langue",
 		apply:    "Appliquer",
 	},
@@ -87,6 +91,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "Esta comprobación necesita JavaScript. Permítelo para este sitio y recarga la página.",
 		cont:     "Continuar",
 		failed:   "La comprobación no se ha completado. Vuelve a intentarlo.",
+		rate:     "Se te pide de nuevo porque este navegador ha hecho muchas solicitudes en poco tiempo. Puede ocurrir al navegar rápido, con muchas pestañas abiertas o con herramientas que cargan páginas por adelantado.",
 		language: "Idioma",
 		apply:    "Aplicar",
 	},
@@ -96,6 +101,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "Esta verificação precisa de JavaScript. Permita-o para este site e recarregue a página.",
 		cont:     "Continuar",
 		failed:   "A verificação não foi concluída. Tente novamente.",
+		rate:     "A verificação é pedida novamente porque este navegador fez muitos pedidos em pouco tempo. Isso pode acontecer ao navegar rapidamente, com muitos separadores abertos ou com ferramentas que carregam páginas antecipadamente.",
 		language: "Idioma",
 		apply:    "Aplicar",
 	},
@@ -105,6 +111,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "Questa verifica richiede JavaScript. Consentilo per questo sito e ricarica la pagina.",
 		cont:     "Continua",
 		failed:   "La verifica non è riuscita. Riprova.",
+		rate:     "La verifica viene richiesta di nuovo perché questo browser ha inviato molte richieste in poco tempo. Può succedere navigando velocemente, con molte schede aperte o con strumenti che caricano le pagine in anticipo.",
 		language: "Lingua",
 		apply:    "Applica",
 	},
@@ -114,6 +121,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "Deze controle heeft JavaScript nodig. Sta het toe voor deze site en laad de pagina opnieuw.",
 		cont:     "Doorgaan",
 		failed:   "De controle is niet gelukt. Probeer het opnieuw.",
+		rate:     "Je wordt opnieuw gecontroleerd omdat deze browser in korte tijd veel verzoeken heeft gedaan. Dat kan gebeuren bij snel surfen, veel open tabbladen of hulpmiddelen die pagina's vooraf laden.",
 		language: "Taal",
 		apply:    "Toepassen",
 	},
@@ -123,6 +131,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "To sprawdzenie wymaga JavaScriptu. Zezwól na niego dla tej strony i odśwież ją.",
 		cont:     "Dalej",
 		failed:   "Sprawdzenie się nie powiodło. Spróbuj ponownie.",
+		rate:     "Weryfikacja jest wymagana ponownie, ponieważ ta przeglądarka wysłała wiele żądań w krótkim czasie. Może się to zdarzyć przy szybkim przeglądaniu, wielu otwartych kartach lub narzędziach, które wczytują strony z wyprzedzeniem.",
 		language: "Język",
 		apply:    "Zastosuj",
 	},
@@ -132,6 +141,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "Toto ověření vyžaduje JavaScript. Povolte ho pro tento web a načtěte stránku znovu.",
 		cont:     "Pokračovat",
 		failed:   "Ověření se nezdařilo. Zkuste to prosím znovu.",
+		rate:     "Ověření je vyžadováno znovu, protože tento prohlížeč odeslal v krátké době mnoho požadavků. To se může stát při rychlém procházení, s mnoha otevřenými kartami nebo s nástroji, které načítají stránky předem.",
 		language: "Jazyk",
 		apply:    "Použít",
 	},
@@ -141,6 +151,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "Kontrollen behöver JavaScript. Tillåt det för den här webbplatsen och ladda om sidan.",
 		cont:     "Fortsätt",
 		failed:   "Kontrollen lyckades inte. Försök igen.",
+		rate:     "Du kontrolleras igen eftersom den här webbläsaren gjorde många förfrågningar på kort tid. Det kan hända vid snabb surfning, många öppna flikar eller verktyg som laddar sidor i förväg.",
 		language: "Språk",
 		apply:    "Använd",
 	},
@@ -150,6 +161,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "Для проверки нужен JavaScript. Разрешите его для этого сайта и обновите страницу.",
 		cont:     "Продолжить",
 		failed:   "Проверка не пройдена. Попробуйте ещё раз.",
+		rate:     "Проверка запрошена повторно, потому что этот браузер отправил много запросов за короткое время. Так бывает при быстром просмотре, большом числе открытых вкладок или при использовании инструментов, которые загружают страницы заранее.",
 		language: "Язык",
 		apply:    "Применить",
 	},
@@ -159,6 +171,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "Для перевірки потрібен JavaScript. Дозвольте його для цього сайту й оновіть сторінку.",
 		cont:     "Продовжити",
 		failed:   "Перевірку не пройдено. Спробуйте ще раз.",
+		rate:     "Перевірку запитано повторно, бо цей браузер надіслав багато запитів за короткий час. Так буває під час швидкого перегляду, з багатьма відкритими вкладками або з інструментами, що завантажують сторінки заздалегідь.",
 		language: "Мова",
 		apply:    "Застосувати",
 	},
@@ -168,6 +181,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "Bu kontrol için JavaScript gerekir. Bu site için izin verin ve sayfayı yenileyin.",
 		cont:     "Devam",
 		failed:   "Kontrol başarılı olmadı. Lütfen tekrar deneyin.",
+		rate:     "Bu tarayıcı kısa sürede çok sayıda istek gönderdiği için yeniden doğrulama isteniyor. Bu, hızlı gezinirken, çok sayıda sekme açıkken veya sayfaları önceden yükleyen araçlar kullanılırken olabilir.",
 		language: "Dil",
 		apply:    "Uygula",
 	},
@@ -177,6 +191,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "يحتاج هذا التحقق إلى JavaScript. اسمح به لهذا الموقع ثم أعد تحميل الصفحة.",
 		cont:     "متابعة",
 		failed:   "لم ينجح التحقق. يُرجى المحاولة مرة أخرى.",
+		rate:     "يُطلب منك التحقق مرة أخرى لأن هذا المتصفح أرسل طلبات كثيرة في وقت قصير. قد يحدث ذلك عند التصفح السريع أو مع فتح علامات تبويب كثيرة أو مع أدوات تحمّل الصفحات مسبقًا.",
 		language: "اللغة",
 		apply:    "تطبيق",
 	},
@@ -186,6 +201,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "इस जाँच के लिए JavaScript चाहिए। कृपया इस साइट के लिए इसकी अनुमति दें और पेज फिर से लोड करें।",
 		cont:     "जारी रखें",
 		failed:   "जाँच सफल नहीं हुई। कृपया फिर से कोशिश करें।",
+		rate:     "आपसे दोबारा पूछा जा रहा है क्योंकि इस ब्राउज़र ने कम समय में बहुत सारे अनुरोध भेजे। ऐसा तेज़ ब्राउज़िंग, कई खुले टैब या पेज पहले से लोड करने वाले टूल के कारण हो सकता है।",
 		language: "भाषा",
 		apply:    "लागू करें",
 	},
@@ -195,6 +211,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "Pemeriksaan ini memerlukan JavaScript. Izinkan untuk situs ini lalu muat ulang halaman.",
 		cont:     "Lanjutkan",
 		failed:   "Pemeriksaan tidak berhasil. Silakan coba lagi.",
+		rate:     "Anda diminta lagi karena browser ini membuat banyak permintaan dalam waktu singkat. Ini bisa terjadi saat menjelajah dengan cepat, membuka banyak tab, atau memakai alat yang memuat halaman lebih dulu.",
 		language: "Bahasa",
 		apply:    "Terapkan",
 	},
@@ -204,6 +221,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "Bước kiểm tra này cần JavaScript. Hãy cho phép JavaScript cho trang này rồi tải lại trang.",
 		cont:     "Tiếp tục",
 		failed:   "Kiểm tra không thành công. Vui lòng thử lại.",
+		rate:     "Bạn được yêu cầu kiểm tra lại vì trình duyệt này đã gửi nhiều yêu cầu trong thời gian ngắn. Điều này có thể xảy ra khi duyệt web nhanh, mở nhiều thẻ hoặc dùng công cụ tải trước trang.",
 		language: "Ngôn ngữ",
 		apply:    "Áp dụng",
 	},
@@ -213,6 +231,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "此检查需要 JavaScript。请允许本站运行 JavaScript 并刷新页面。",
 		cont:     "继续",
 		failed:   "检查未通过，请重试。",
+		rate:     "由于此浏览器在短时间内发出了大量请求，因此需要再次验证。快速浏览、打开许多标签页或使用预先加载网页的工具时可能会出现这种情况。",
 		language: "语言",
 		apply:    "应用",
 	},
@@ -222,6 +241,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "此檢查需要 JavaScript。請允許本站執行 JavaScript 並重新載入頁面。",
 		cont:     "繼續",
 		failed:   "檢查未通過，請再試一次。",
+		rate:     "由於此瀏覽器在短時間內發出了大量請求，因此需要再次驗證。快速瀏覽、開啟許多分頁或使用預先載入網頁的工具時可能會發生這種情況。",
 		language: "語言",
 		apply:    "套用",
 	},
@@ -231,6 +251,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "この確認には JavaScript が必要です。このサイトで JavaScript を許可し、ページを再読み込みしてください。",
 		cont:     "続ける",
 		failed:   "確認できませんでした。もう一度お試しください。",
+		rate:     "このブラウザが短時間に多くのリクエストを送信したため、もう一度確認しています。すばやい閲覧、多数のタブ、ページを事前に読み込むツールなどで起こることがあります。",
 		language: "言語",
 		apply:    "適用",
 	},
@@ -240,6 +261,7 @@ var gateText = map[string]struct{ title, intro, noscript, cont, failed, language
 		noscript: "이 확인에는 JavaScript가 필요합니다. 이 사이트에서 JavaScript를 허용한 뒤 페이지를 새로 고치세요.",
 		cont:     "계속",
 		failed:   "확인에 실패했습니다. 다시 시도해 주세요.",
+		rate:     "이 브라우저가 짧은 시간에 많은 요청을 보내서 다시 확인하고 있습니다. 빠르게 탐색하거나 탭을 많이 열어 두거나 페이지를 미리 불러오는 도구를 사용할 때 생길 수 있습니다.",
 		language: "언어",
 		apply:    "적용",
 	},
@@ -431,6 +453,25 @@ func (s *Server) validPass(r *http.Request, g *config.Gate, host string) (id str
 		return base64.RawURLEncoding.EncodeToString(sum[:12]), true
 	}
 	return "", false
+}
+
+// passOverRateNow reports, without counting, whether the visitor's pass is
+// valid but over pass_per_minute, so the check page can say why it is shown
+// again. It works with any proxy, since the page reads the cookie itself.
+func (s *Server) passOverRateNow(r *http.Request, g *config.Gate) bool {
+	if g.PassPerMinute <= 0 {
+		return false
+	}
+	id, ok := s.validPass(r, g, s.gateHost(r))
+	if !ok {
+		return false
+	}
+	v, found, err := s.store.Get(r.Context(), "gpr:"+g.Name+":"+id)
+	if err != nil || !found {
+		return false
+	}
+	n, err := strconv.ParseInt(v, 10, 64)
+	return err == nil && n > int64(g.PassPerMinute)
 }
 
 // passOverRate counts a request against its pass and reports whether the pass
@@ -711,7 +752,7 @@ func (s *Server) renderGate(w http.ResponseWriter, r *http.Request, g *config.Ga
 	w.WriteHeader(status)
 	err := gatePage.Execute(w, map[string]any{
 		"Lang": lang, "RTL": rtlLanguages[lang], "Title": t.title, "Intro": t.intro, "NoScript": t.noscript, "Continue": t.cont,
-		"Failed": failed, "FailedText": t.failed, "CSS": demoStyle,
+		"Failed": failed, "FailedText": t.failed, "Rate": s.passOverRateNow(r, g), "RateText": t.rate, "CSS": demoStyle,
 		"Loader": g.CaptchaURL + "/v1/api.js", "SiteKey": g.SiteRef.SiteKey, "Return": target,
 		"Action": gatePrefix + "/pass", "Script": gatePrefix + "/gate.js", "HL": widgetLang,
 		"Page": gatePrefix + "/gate", "Languages": languageOptions(SupportedLanguages, widgetLang),

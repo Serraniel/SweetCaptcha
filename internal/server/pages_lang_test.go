@@ -34,7 +34,7 @@ func TestPageTextsCoverWidgetLanguages(t *testing.T) {
 		g, ok := gateText[lang]
 		if !ok {
 			t.Errorf("gate page has no %s text", lang)
-		} else if g.title == "" || g.intro == "" || g.noscript == "" || g.cont == "" || g.failed == "" || g.language == "" || g.apply == "" {
+		} else if g.title == "" || g.intro == "" || g.noscript == "" || g.cont == "" || g.failed == "" || g.rate == "" || g.language == "" || g.apply == "" {
 			t.Errorf("gate page in %s is incomplete", lang)
 		}
 		if len(h.tips) != len(helpText["en"].tips) {
