@@ -152,6 +152,8 @@ gates:
     site: lab-gated
     hosts: [localhost]
     captcha_url: http://localhost:18080
+    # Low enough for the lab to reach; real sites need far more (see OPERATIONS).
+    pass_per_minute: 20
     allow:
       paths: [/feed/]
       tokens: [{name: lab-monitor, sha256: 1fa4121222eb55808e5ec4f694f1126ebb08dabda70c53826d9416f0ba1d72a5}]

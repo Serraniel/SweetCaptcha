@@ -536,6 +536,29 @@ async function run() {
       if (!cookie?.httpOnly || cookie.sameSite !== 'Lax') return { result: 'weak-cookie', reasons: [JSON.stringify(cookie)] };
       return { result: direct ? 'pass' : 'challenged-again', reasons: [] };
     }));
+    await scenario('Gate: a pass over pass_per_minute is sent back to the check, and a new solve continues', 'Gate', 'rechecked', () => withBrowser({}, async (b) => {
+      const ctx = await b.newContext({ userAgent: ua });
+      const page = await ctx.newPage();
+      await page.goto(`${GATE}/start`);
+      await page.waitForURL(`${GATE}/start`, { timeout: 45000 });
+      // Same-origin requests carry the pass; a redirect means it was refused.
+      const statuses = await page.evaluate(async () => {
+        const out = [];
+        for (let i = 0; i < 25; i++) out.push((await fetch(`/r/${i}`, { redirect: 'manual', headers: { accept: 'text/html' } })).type);
+        return out;
+      });
+      const allowed = statuses.filter((t) => t === 'basic').length;
+      // Allowed requests first, then only redirects to the check.
+      const ordered = statuses.every((t, i) => t === (i < allowed ? 'basic' : 'opaqueredirect'));
+      await page.goto(`${GATE}/after`);
+      const rechecked = page.url().includes('/.sweetcaptcha/gate');
+      await page.waitForURL(`${GATE}/after`, { timeout: 45000 });
+      const back = (await page.locator('#path').textContent()) === '/after';
+      // The start page and the browser's own requests, such as /favicon.ico,
+      // also count, so a few of the 20 are used before the loop starts.
+      const ok = ordered && allowed >= 15 && allowed < 20 && rechecked && back;
+      return { result: ok ? 'rechecked' : 'unexpected', reasons: [`allowed=${allowed}`, `ordered=${ordered}`, `rechecked=${rechecked}`, `back=${back}`] };
+    }));
     await scenario('Gate: a pass copied to another browser does not work', 'Gate', 'refused', () => withBrowser({}, async (b) => {
       const ctx = await b.newContext({ userAgent: ua });
       const page = await ctx.newPage();
