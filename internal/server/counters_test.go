@@ -3,10 +3,13 @@
 package server
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Serraniel/SweetCaptcha/internal/config"
@@ -41,5 +44,18 @@ func TestRecordedCountersAreListed(t *testing.T) {
 	}
 	if found == 0 {
 		t.Fatal("no recorded counters found; the pattern is out of date")
+	}
+}
+
+// The admin page runs only its own script, allowed by hash.
+func TestAdminCSP(t *testing.T) {
+	if strings.Contains(adminCSP, "script-src 'unsafe-inline'") {
+		t.Fatalf("inline scripts allowed: %s", adminCSP)
+	}
+	start := strings.Index(string(adminHTML), "<script>") + len("<script>")
+	end := strings.Index(string(adminHTML), "</script>")
+	sum := sha256.Sum256(adminHTML[start:end])
+	if !strings.Contains(adminCSP, "'sha256-"+base64.StdEncoding.EncodeToString(sum[:])+"'") {
+		t.Fatalf("hash does not match the page's script: %s", adminCSP)
 	}
 }

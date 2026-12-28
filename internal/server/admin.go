@@ -1,7 +1,10 @@
 package server
 
 import (
+	"bytes"
+	"crypto/sha256"
 	_ "embed"
+	"encoding/base64"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -14,10 +17,24 @@ import (
 //go:embed admin.html
 var adminHTML []byte
 
+// adminCSP allows only the page's own inline script, by its hash, so markup
+// that ever got into the page could not run a script next to the admin token.
+var adminCSP = func() string {
+	start := bytes.Index(adminHTML, []byte("<script>"))
+	end := bytes.Index(adminHTML, []byte("</script>"))
+	if start < 0 || end < start || bytes.Count(adminHTML, []byte("<script")) != 1 {
+		panic("admin.html must contain exactly one inline script")
+	}
+	sum := sha256.Sum256(adminHTML[start+len("<script>") : end])
+	return "default-src 'none'; script-src 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) +
+		"'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+}()
+
 func (s *Server) handleAdminPage(w http.ResponseWriter, _ *http.Request) {
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
-	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+	h.Set("Cache-Control", "no-store")
+	h.Set("Content-Security-Policy", adminCSP)
 	if _, err := w.Write(adminHTML); err != nil {
 		slog.Debug("write admin page", "error", err)
 	}
