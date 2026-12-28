@@ -238,6 +238,8 @@ Visitors without JavaScript cannot pass a gate, so let through what is meant to 
           agent: https://agent.example # optional: required Signature-Agent value
           keys: [{kty: OKP, crv: Ed25519, x: "base64url public key"}]
           per_minute: 120              # optional cap; over it the agent gets 403
+          require_nonce: true          # optional: each signature works once
+          max_age: 5m                  # optional: longest created-to-expires window
     deny:
       paths: [/wp-login.php, /admin/]  # always need a pass or a machine token
 ```
@@ -260,6 +262,8 @@ sites:
 ```
 
 Here `@authority` is the host and port of SweetCaptcha itself, as the client addressed it. `per_minute` caps how often one agent is let through, counted per gate or per site across all its requests. On a gate, an agent over its cap is refused with 403, `Retry-After: 60` and `deny; reason=agent-limit=<name>` in `X-SweetCaptcha-Gate`; in the widget it gets the ordinary challenge. Both are counted as `agent_limited`. The admin page also counts each agent by name: `agent:<name>` for requests let through or tokens issued, and `agent_limited:<name>` for refusals over its cap.
+
+A captured signature without a nonce can be replayed against the same host until it expires, which can be up to 24 hours later. If the agent supports it, set `require_nonce: true`: signatures without a nonce are then refused, and each nonce is accepted once. Otherwise, `max_age` refuses signatures whose validity window, from `created` to `expires`, is longer than the given duration (at most `24h`). Check how long the agent's signatures last before you set it, or every request will fail.
 
 `sweetcaptcha token` prints a new token and its hash. Only the hash goes into the configuration; give the token to the client. A machine token passes everywhere, including denied paths. Deny paths apply to allowed networks too, so an office network still needs a pass for `/admin/`. Path rules apply only to canonical paths: a target with `..` segments, duplicate slashes, encoded slashes or dots, or `;` parameters never matches an allow path, because the upstream might map it to another path. The rule that let a request through is named in `X-SweetCaptcha-Gate`, for example `allow; reason=token=uptime-monitor`, and counted as `gate_allow`.
 

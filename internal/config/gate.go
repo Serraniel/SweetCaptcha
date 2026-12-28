@@ -80,6 +80,13 @@ type SignedAgent struct {
 	Keys  []httpsig.JWK `yaml:"keys"`
 	// PerMinute caps the agent's requests per minute; 0 means no cap.
 	PerMinute int `yaml:"per_minute"`
+	// RequireNonce accepts only signatures with a nonce, each once, so a
+	// captured request cannot be replayed at all.
+	RequireNonce bool `yaml:"require_nonce"`
+	// MaxAge, when set, is the longest validity window accepted, from created
+	// to expires, instead of 24 hours. It limits how long a captured
+	// signature without a nonce can be replayed.
+	MaxAge time.Duration `yaml:"max_age"`
 
 	Parsed map[string]httpsig.Key `yaml:"-"`
 }
@@ -265,6 +272,9 @@ func parseSignedAgents(agents []SignedAgent) error {
 		}
 		if a.PerMinute < 0 {
 			return fmt.Errorf("signed agent %q: per_minute must not be negative", a.Name)
+		}
+		if a.MaxAge < 0 || a.MaxAge > httpsig.MaxValidity {
+			return fmt.Errorf("signed agent %q: max_age must be between 0 and %v", a.Name, httpsig.MaxValidity)
 		}
 		a.Parsed = map[string]httpsig.Key{}
 		for _, k := range a.Keys {

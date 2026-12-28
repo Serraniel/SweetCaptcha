@@ -168,3 +168,51 @@ func TestSignedAgentRateLimit(t *testing.T) {
 		t.Error("negative per_minute accepted")
 	}
 }
+
+func TestSignedAgentReplayWindow(t *testing.T) {
+	pub, priv, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	x := base64.RawURLEncoding.EncodeToString(pub)
+	key, _ := httpsig.ParseJWK(httpsig.JWK{Kty: "OKP", Crv: "Ed25519", X: x})
+	gate := func(opts string) *Server {
+		agent := "        - name: helper\n" + opts + "          keys: [{kty: OKP, crv: Ed25519, x: " + x + "}]\n"
+		sites := strings.Replace(gatePolicySites, "      token_header: X-Gate-Token\n", "      token_header: X-Gate-Token\n      signed_agents:\n"+agent, 1)
+		cfg, err := config.Parse([]byte("secret:\n  master_key: " + testKey + "\nserver:\n  trusted_proxies: [10.0.0.0/8]\nsites:\n" + sites))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, err := New(cfg, store.NewMemory())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	let := func(s *Server, nonce string) bool {
+		r := proxied(http.MethodGet, "/gate/auth", "/post")
+		signRequest(r, priv, key.ID, "blog.example.com", `"https://agent.example"`, nonce, time.Now())
+		return serve(s, r).Code == http.StatusOK
+	}
+	// The test signatures are valid for 65 seconds.
+	if s := gate("          max_age: 30s\n"); let(s, "") {
+		t.Error("window longer than max_age accepted")
+	}
+	if s := gate("          max_age: 2m\n"); !let(s, "") {
+		t.Error("window within max_age refused")
+	}
+	s := gate("          require_nonce: true\n")
+	if let(s, "") {
+		t.Error("signature without a nonce accepted")
+	}
+	if !let(s, "n-1") || let(s, "n-1") {
+		t.Error("a nonce must work exactly once")
+	}
+	for _, bad := range []string{"-1s", "25h"} {
+		agent := "        - name: helper\n          max_age: " + bad + "\n          keys: [{kty: OKP, crv: Ed25519, x: " + x + "}]\n"
+		sites := strings.Replace(gatePolicySites, "      token_header: X-Gate-Token\n", "      token_header: X-Gate-Token\n      signed_agents:\n"+agent, 1)
+		if _, err := config.Parse([]byte("secret:\n  master_key: " + testKey + "\nsites:\n" + sites)); err == nil {
+			t.Errorf("max_age %s accepted", bad)
+		}
+	}
+}

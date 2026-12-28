@@ -561,6 +561,9 @@ func (s *Server) signedAgent(r *http.Request, scope string, agents []config.Sign
 		if a.Agent != "" && strings.Trim(strings.TrimSpace(req.SignatureAgent), `"`) != a.Agent {
 			continue
 		}
+		if (a.RequireNonce && res.Nonce == "") || (a.MaxAge > 0 && res.Expires.Sub(res.Created) > a.MaxAge) {
+			continue
+		}
 		if res.Nonce != "" {
 			m := hmac.New(sha256.New, s.ring.Derive("agent-nonce", ""))
 			m.Write([]byte(res.KeyID + "\x00" + res.Nonce))
