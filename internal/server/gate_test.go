@@ -358,15 +358,19 @@ func TestLanguageMenus(t *testing.T) {
 	s, _ := newGate(t)
 	r := proxied(http.MethodGet, gatePrefix+"/gate?r=/a&hl=ja", "")
 	body := serve(s, r).Body.String()
-	for _, want := range []string{`<html lang="en">`, `data-hl="ja"`, `<option value="ja" lang="ja" selected>日本語</option>`, `name="r" value="/a"`} {
+	for _, want := range []string{`<html lang="ja">`, `少々お待ちください`, `data-hl="ja"`, `<option value="ja" lang="ja" selected>日本語</option>`, `name="r" value="/a"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("gate page lacks %s", want)
 		}
 	}
 	w := httptest.NewRecorder()
 	s.Handler().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/v1/help?l=de&k=x", nil))
-	if b := w.Body.String(); !strings.Contains(b, `<option value="de" lang="de" selected>Deutsch</option>`) || strings.Contains(b, `value="ja"`) {
+	if b := w.Body.String(); !strings.Contains(b, `<option value="de" lang="de" selected>Deutsch</option>`) || !strings.Contains(b, `<option value="ja" lang="ja">日本語</option>`) {
 		t.Errorf("help menu: %s", b)
+	}
+	r = proxied(http.MethodGet, gatePrefix+"/gate?r=/a&hl=ar", "")
+	if body := serve(s, r).Body.String(); !strings.Contains(body, `<html lang="ar" dir="rtl">`) {
+		t.Error("Arabic gate page not right-to-left")
 	}
 }
 
