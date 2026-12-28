@@ -432,6 +432,14 @@ async function run() {
       return violations.length ? { result: 'axe', reasons: violations } : { result: 'clean', reasons: [] };
     }));
   }
+  await scenario('Admin page in forced colours: controls keep visible edges', 'Accessibility', 'visible', () => withContext({ forcedColors: 'active' }, async (page) => {
+    await page.goto(`${BASE}/admin/`);
+    const invisible = await page.evaluate(() => [...document.querySelectorAll('button, select, input')].filter((e) => {
+      const s = getComputedStyle(e);
+      return !(parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none') && !(parseFloat(s.outlineWidth) > 0 && s.outlineStyle !== 'none');
+    }).map((e) => e.tagName + ':' + (e.id || e.textContent.trim().slice(0, 20))));
+    return invisible.length ? { result: 'edgeless-controls', reasons: invisible } : { result: 'visible', reasons: [] };
+  }));
   await scenario('Help page in dark mode: no serious axe findings', 'Accessibility', 'clean', () => withContext({ colorScheme: 'dark' }, async (page) => {
     await page.goto(`${BASE}/v1/help?k=lab_standard&l=en`);
     const violations = await axe(page);
