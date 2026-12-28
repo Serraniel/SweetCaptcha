@@ -118,6 +118,11 @@ async function keyboardTask(page, family) {
   if (await first.evaluate((e) => e.matches('input[type=range]'))) {
     await page.keyboard.press('ArrowRight');
     if ((await first.inputValue()) === '0') return { result: 'slider-not-operable', reasons: [] };
+    // It announces an angle, and End is one step back from the start.
+    const said = await first.getAttribute('aria-valuetext');
+    if (!said || said.trim() === (await first.inputValue())) return { result: 'slider-no-angle', reasons: [String(said)] };
+    await page.keyboard.press('End');
+    if ((await first.inputValue()) !== '357') return { result: 'slider-end', reasons: [await first.inputValue()] };
   } else {
     await page.keyboard.press('Space');
     if ((await first.getAttribute('aria-pressed')) !== 'true') return { result: 'choice-not-operable', reasons: [] };

@@ -773,10 +773,18 @@ function rotateView(box: HTMLElement, p: PuzzlePublic): () => number[] {
     // right and up turn clockwise, as the image shows.
     slider.dir = 'ltr';
     slider.setAttribute('aria-label', `${t.rotateLabel} ${index + 1}`);
-    slider.addEventListener('input', () => {
+    // Screen readers announce an angle in words ("3 degrees"), in the page's
+    // language and number format.
+    const angle = new Intl.NumberFormat(document.documentElement.lang, { style: 'unit', unit: 'degree', unitDisplay: 'long' });
+    const update = (): void => {
       values[index] = Number(slider.value);
       turned.style.transform = `rotate(${slider.value}deg)`;
-    });
+      slider.setAttribute('aria-valuetext', angle.format(Number(slider.value)));
+    };
+    update();
+    // No key listener: the strict edition promises none. End reaches 357, one
+    // step back from the start, so a small turn back is End then the arrows.
+    slider.addEventListener('input', update);
     // The image turns inside a fixed circle, so its corners never cover the page.
     const dial = (img: HTMLImageElement): HTMLElement => {
       const d = el('div', 'dial');
