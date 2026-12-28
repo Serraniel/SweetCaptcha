@@ -17,7 +17,7 @@ type traceStep struct {
 }
 
 // taskCounters are the reasons a right answer was not accepted, as counted.
-var taskCounters = []string{"answer_too_fast", "trace_missing", "trace_untrusted", "trace_teleport", "trace_centred", "trace_rapid"}
+var taskCounters = []string{"answer_too_fast", "puzzle_extended", "trace_missing", "trace_untrusted", "trace_teleport", "trace_centred", "trace_rapid"}
 
 // maxTraceSteps bounds the work per answer; the collector sends at most 64.
 const maxTraceSteps = 64

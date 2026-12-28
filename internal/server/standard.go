@@ -47,6 +47,7 @@ func (d *standard) start(ctx context.Context) { d.ip.Watch(ctx, 10*time.Minute) 
 func (d *standard) routes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc("POST /v1/answer", func(w http.ResponseWriter, r *http.Request) { d.answer(w, r, s) })
 	mux.HandleFunc("POST /v1/wait", func(w http.ResponseWriter, r *http.Request) { d.wait(w, r, s) })
+	mux.HandleFunc("POST /v1/extend", func(w http.ResponseWriter, r *http.Request) { d.extend(w, r, s) })
 	mux.HandleFunc("GET /v1/t/{ref}", func(w http.ResponseWriter, r *http.Request) { d.trap(w, r, s) })
 }
 
@@ -257,7 +258,13 @@ type puzzleRef struct {
 	Session string `json:"e"`
 	Issued  int64  `json:"ia"`
 	Expires int64  `json:"x"`
+	// Extended counts how often the visitor asked for more time.
+	Extended int `json:"n,omitempty"`
 }
+
+// maxExtensions caps how often one task can be given more time: with
+// puzzleTTL, a task can stay open for about 35 minutes in all.
+const maxExtensions = 6
 
 // minAnswerTime is the least time a person needs to read and answer a task.
 // Faster answers count as wrong, with no reason given.
@@ -302,6 +309,58 @@ func (d *standard) startPuzzle(w http.ResponseWriter, r *http.Request, s *Server
 		Status: "puzzle", PuzzleRef: sealed, Puzzle: pubRaw,
 		WaitOption: waitOpen(site, ev), SupportURL: site.SupportURL,
 	})
+}
+
+type extendRequest struct {
+	Ref string `json:"p"`
+}
+
+type extendResponse struct {
+	Status string `json:"status"`
+	Ref    string `json:"p,omitempty"`
+}
+
+// extend gives an open task more time (WCAG 2.2.1, Timing Adjustable): it keeps
+// the same task and answer, and returns a reference that expires puzzleTTL from
+// now. The task still takes exactly one answer.
+func (d *standard) extend(w http.ResponseWriter, r *http.Request, s *Server) {
+	var req extendRequest
+	if !readJSON(w, r, &req) {
+		return
+	}
+	ctx := r.Context()
+	var ref puzzleRef
+	if s.puzBox.Open(req.Ref, &ref) != nil || s.now().Unix() > ref.Expires || ref.Extended >= maxExtensions {
+		writeJSON(w, http.StatusBadRequest, extendResponse{Status: "retry"})
+		return
+	}
+	stored, found, err := s.store.Get(ctx, "pz:"+ref.ID)
+	if err != nil || !found {
+		writeJSON(w, http.StatusBadRequest, extendResponse{Status: "retry"})
+		return
+	}
+	ev, ok := loadEvidence(ctx, s, ref.Session)
+	if !ok {
+		writeJSON(w, http.StatusBadRequest, extendResponse{Status: "retry"})
+		return
+	}
+	ref.Extended++
+	ref.Expires = s.now().Add(puzzleTTL).Unix()
+	sealed, err := s.puzBox.Seal(ref)
+	if err == nil {
+		err = s.store.Set(ctx, "pz:"+ref.ID, stored, puzzleTTL)
+	}
+	if err == nil {
+		err = saveEvidence(ctx, s, ref.Session, ev)
+	}
+	if err != nil {
+		writeJSON(w, http.StatusServiceUnavailable, extendResponse{Status: "retry"})
+		return
+	}
+	if site, ok := s.sites[ref.SiteKey]; ok {
+		s.stats.Add(ctx, site.Name, "puzzle_extended")
+	}
+	writeJSON(w, http.StatusOK, extendResponse{Status: "ok", Ref: sealed})
 }
 
 type answerRequest struct {
