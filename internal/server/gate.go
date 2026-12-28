@@ -770,7 +770,7 @@ func (s *Server) gateToken(r *http.Request, g *config.Gate) string {
 // never a scheme-relative or backslash URL that browsers would treat as another
 // host.
 func safeReturn(target string) string {
-	if !strings.HasPrefix(target, "/") || strings.HasPrefix(target, "//") || strings.ContainsAny(target, "\\\r\n\t") {
+	if !strings.HasPrefix(target, "/") || len(target) > 1 && (target[1] == '/' || target[1] == '\\') || strings.ContainsAny(target, "\\\r\n\t") {
 		return "/"
 	}
 	if strings.HasPrefix(target, gatePrefix+"/") {
