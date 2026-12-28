@@ -35,9 +35,9 @@ func TestConfigWarnings(t *testing.T) {
 		"%SERVER%": "server:\n  demo: true\n  trusted_proxies: [0.0.0.0/0]\n",
 		"%ADMIN%":  "admin:\n  token: short\n",
 		"%POLICY%": "    policy: {shadow: true}\n",
-		"%GATES%":  strings.Replace(gate, "    captcha_url", "    pass_per_minute: 10\n    bind_network: false\n    captcha_url", 1),
+		"%GATES%":  strings.Replace(gate, "    captcha_url", "    pass_per_minute: 10\n    bind_network: false\n    report_only: true\n    captcha_url", 1),
 	})
-	for _, want := range []string{"server.demo", "admin.token has 5", "includes 0.0.0.0/0", "shadow mode", "bind_network is off", "pass_per_minute 10"} {
+	for _, want := range []string{"server.demo", "admin.token has 5", "includes 0.0.0.0/0", "shadow mode", "bind_network is off", "pass_per_minute 10", "report_only"} {
 		found := false
 		for _, got := range w {
 			found = found || strings.Contains(got, want)

@@ -41,6 +41,9 @@ type Gate struct {
 	// BindNetwork ties a pass to the client's /24 or /48 network. Default true.
 	BindNetwork *bool `yaml:"bind_network"`
 
+	// ReportOnly lets every request through, and records what the gate would
+	// have done, for rolling a gate out without locking anyone out.
+	ReportOnly bool `yaml:"report_only"`
 	// Allow lets requests through without a pass. Deny overrides it.
 	Allow GateAllow `yaml:"allow"`
 	Deny  GateDeny  `yaml:"deny"`

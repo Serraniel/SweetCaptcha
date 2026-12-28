@@ -571,6 +571,10 @@ func (s *Server) handleGateAuth(w http.ResponseWriter, r *http.Request) {
 	if name, ok := strings.CutPrefix(reason, "agent-limit="); ok {
 		s.stats.Add(r.Context(), g.SiteRef.Name, stats.AgentLimited)
 		s.stats.Add(r.Context(), g.SiteRef.Name, stats.AgentLimitedCounter(name))
+		if g.ReportOnly {
+			s.reportOnly(w, r, g, stats.GateWouldDeny, "deny; reason="+reason)
+			return
+		}
 		w.Header().Set(headerGate, "deny; reason="+reason)
 		w.Header().Set("Retry-After", "60")
 		http.Error(w, "rate limit for this agent reached", http.StatusForbidden)
@@ -585,6 +589,10 @@ func (s *Server) handleGateAuth(w http.ResponseWriter, r *http.Request) {
 		}
 		s.stats.Add(r.Context(), g.SiteRef.Name, stats.GatePassLimited)
 		challenge = "challenge; reason=pass-rate"
+	}
+	if g.ReportOnly {
+		s.reportOnly(w, r, g, stats.GateWouldChallenge, challenge)
+		return
 	}
 	s.stats.Add(r.Context(), g.SiteRef.Name, stats.GateChallenge)
 	w.Header().Set(headerGate, challenge)
@@ -603,6 +611,14 @@ func (s *Server) handleGateAuth(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Location", gatePrefix+"/gate?"+url.Values{"r": {uri}}.Encode())
 	w.WriteHeader(http.StatusFound)
+}
+
+// reportOnly lets a request through that a report_only gate would have
+// challenged or refused, counts it, and names the decision in the header.
+func (s *Server) reportOnly(w http.ResponseWriter, r *http.Request, g *config.Gate, counter, would string) {
+	s.stats.Add(r.Context(), g.SiteRef.Name, counter)
+	w.Header().Set(headerGate, "allow; reason=report-only; would="+would)
+	w.WriteHeader(http.StatusOK)
 }
 
 // gatePolicy applies the gate's allow and deny rules. A deny path only removes

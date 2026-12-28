@@ -16,11 +16,14 @@ gates:
     bind_network: true         # a pass works only from the /24 or /48 that earned it
     # pass_per_minute: 600     # requests one pass may authorise per minute (see Limits)
     # passes_valid_from: 2026-12-28T10:00:00Z   # revoke every pass issued before this time
+    # report_only: true      # let everything through and only count what would be checked
 ```
 
 The site must allow the action `gate` if it restricts actions, and must not be `score_only`. Strict sites work: the check page then runs proof of work only.
 
 Set `server.trusted_proxies` to your proxy's address. SweetCaptcha only believes forwarded headers from those addresses.
+
+**Trying it first:** with `report_only: true`, the gate lets every request through and only records what it would have done: `gate_would_challenge` and `gate_would_deny` on the admin page, and `allow; reason=report-only; would=…` in the `X-SweetCaptcha-Gate` header your proxy can log. Use it to check your allow rules before turning the gate on. `sweetcaptcha check` warns while it is set.
 
 ## 2. Connect your reverse proxy
 

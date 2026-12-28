@@ -50,6 +50,10 @@ const (
 	SecretInURL = "verify_secret_in_url"
 	// GatePassLimited counts requests whose pass went over pass_per_minute.
 	GatePassLimited = "gate_pass_limited"
+	// GateWouldChallenge and GateWouldDeny count what a report_only gate would
+	// have challenged or refused; it let those requests through.
+	GateWouldChallenge = "gate_would_challenge"
+	GateWouldDeny      = "gate_would_deny"
 )
 
 // AgentCounter counts what a signed agent was let through for: tokens from
@@ -66,7 +70,7 @@ func FamilyCounters(family string) (shown, solved, failed string) {
 func AgentLimitedCounter(name string) string { return "agent_limited:" + name }
 
 // Base lists counters every edition records.
-var Base = []string{Issued, Passed, PowFailed, Replayed, RateLimit, Verified, VerifyFail, SecretInURL, Interact, Puzzle, PuzzleOK, PuzzleFail, Wait, Deny, ShadowDiff, BindSkippedFamily, GateChallenge, GatePass, GateAllow, GatePassLimited, AgentPass, AgentLimited}
+var Base = []string{Issued, Passed, PowFailed, Replayed, RateLimit, Verified, VerifyFail, SecretInURL, Interact, Puzzle, PuzzleOK, PuzzleFail, Wait, Deny, ShadowDiff, BindSkippedFamily, GateChallenge, GatePass, GateAllow, GatePassLimited, GateWouldChallenge, GateWouldDeny, AgentPass, AgentLimited}
 
 // Recorder writes counters to a store. Failures are logged and never affect a
 // verification decision.
