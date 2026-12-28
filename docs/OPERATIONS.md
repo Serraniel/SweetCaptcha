@@ -215,7 +215,7 @@ Logs contain no addresses or signals, and shadow mode logs only rule identifiers
 
 Labels never include addresses, networks, user agents or tokens. The counts are per process and reset on restart; the admin page keeps the 35-day totals.
 
-Watch for a rising puzzle pass rate or falling solve times in a family, which suggest it has been automated. Re-run the lab when browsers or stealth tools change.
+Watch for a rising pass rate or falling solve times in a task family, which suggest it has been automated. The admin page counts each family separately: `puzzle:<family>` for tasks shown, `puzzle_ok:<family>` for tasks solved and `puzzle_fail:<family>` for tasks failed. Remove a family from `puzzles` if its pass rate climbs. Re-run the lab when browsers or stealth tools change.
 
 ## Failure behaviour
 

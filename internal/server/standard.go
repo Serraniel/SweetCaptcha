@@ -310,6 +310,8 @@ func (d *standard) startPuzzle(w http.ResponseWriter, r *http.Request, s *Server
 		return
 	}
 	s.stats.Add(ctx, site.Name, stats.Puzzle)
+	shown, _, _ := stats.FamilyCounters(family)
+	s.stats.Add(ctx, site.Name, shown)
 	writeJSON(w, http.StatusOK, submitResponse{
 		Status: "puzzle", PuzzleRef: sealed, Puzzle: pubRaw,
 		WaitOption: waitOpen(site, ev), SupportURL: site.SupportURL,
@@ -432,12 +434,15 @@ func (d *standard) answer(w http.ResponseWriter, r *http.Request, s *Server) {
 		plausible = false
 		s.stats.Add(ctx, site.Name, problem)
 	}
+	_, solved, failed := stats.FamilyCounters(ans.Family)
 	if humanPaced && plausible && puzzle.Check(ans, req.Values) {
 		s.stats.Add(ctx, site.Name, stats.PuzzleOK)
+		s.stats.Add(ctx, site.Name, solved)
 		s.issue(w, r, site, c, 1-risk.P(ev.LogOdds-creditPuzzle), "puzzle", ev.Hits)
 		return
 	}
 	s.stats.Add(ctx, site.Name, stats.PuzzleFail)
+	s.stats.Add(ctx, site.Name, failed)
 	s.noteNetworkFailure(r, site)
 	ev.Attempts++
 	if ev.Attempts >= maxAttempts {

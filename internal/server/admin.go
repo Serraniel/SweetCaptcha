@@ -57,7 +57,7 @@ func (s *Server) handleAdminStats(w http.ResponseWriter, r *http.Request) {
 	out := make([]siteStats, 0, len(s.cfg.Sites))
 	for i := range s.cfg.Sites {
 		site := &s.cfg.Sites[i]
-		names := slices.Concat(common, agentCounterNames(s.cfg, site))
+		names := slices.Concat(common, agentCounterNames(s.cfg, site), familyCounterNames(site))
 		sum, err := s.stats.Summarise(r.Context(), site.Name, names, days, target)
 		if err != nil {
 			slog.Error("summarise stats", "site", site.Name, "error", err)
@@ -67,6 +67,20 @@ func (s *Server) handleAdminStats(w http.ResponseWriter, r *http.Request) {
 		out = append(out, siteStats{site.Name, site.SiteKey, string(site.Mode), site.Policy.Shadow, sum})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"sites": out})
+}
+
+// familyCounterNames lists the per-family task counters of a site. Strict
+// sites show no tasks.
+func familyCounterNames(site *config.Site) []string {
+	if site.Mode == config.ModeStrict {
+		return nil
+	}
+	var out []string
+	for _, f := range site.Puzzles {
+		shown, solved, failed := stats.FamilyCounters(f)
+		out = append(out, shown, solved, failed)
+	}
+	return out
 }
 
 // agentCounterNames lists the per-agent counters of a site: its own signed
