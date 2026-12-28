@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.11.0...v0.11.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **admin:** dark-mode contrast, empty states and table headers ([#239](https://github.com/Serraniel/SweetCaptcha/issues/239)) ([e207a9b](https://github.com/Serraniel/SweetCaptcha/commit/e207a9bd239a46b797eb01efe78635c1fca585d3)), refs [#238](https://github.com/Serraniel/SweetCaptcha/issues/238)
+
 ## [0.11.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.10.6...v0.11.0) (2026-12-28)
 
 
