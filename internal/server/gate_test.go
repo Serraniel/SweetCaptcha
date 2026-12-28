@@ -416,3 +416,46 @@ func TestGatePassesValidFromConfig(t *testing.T) {
 		t.Errorf("passes_valid_from = %v", got)
 	}
 }
+
+// A browser that sends a form without a valid pass gets the check page, which
+// says the form was not sent and returns to the form's page. Scripts still get
+// the bare 401.
+func TestGateFormWithoutPassExplains(t *testing.T) {
+	s, _ := newGate(t)
+	form := func(referer string) *http.Request {
+		r := proxied(http.MethodGet, "/gate/auth", "/comment")
+		r.Header.Set("X-Forwarded-Method", "POST")
+		r.Header.Set("Sec-Fetch-Mode", "navigate")
+		r.Header.Set("Accept", "text/html,application/xhtml+xml")
+		r.Header.Set("Accept-Language", "de")
+		r.Header.Set("Referer", referer)
+		return r
+	}
+	w := serve(s, form("https://blog.example.com/post/1?x=2"))
+	body := w.Body.String()
+	if w.Code != http.StatusUnauthorized || !strings.Contains(body, gateText["de"].resend) || !strings.Contains(body, `role="alert"`) {
+		t.Fatalf("%d %s", w.Code, body)
+	}
+	if !strings.Contains(body, `name="r" value="/post/1?x=2"`) {
+		t.Errorf("should return to the form's page: %s", body)
+	}
+	// The proxy's host has no port; the browser's Referer may have one.
+	if body := serve(s, form("https://blog.example.com:8443/post/2")).Body.String(); !strings.Contains(body, `name="r" value="/post/2"`) {
+		t.Errorf("referer with a port not used: %s", body)
+	}
+	// A page on another host is not a place to return to.
+	if body := serve(s, form("https://evil.example/x")).Body.String(); !strings.Contains(body, `name="r" value="/"`) {
+		t.Errorf("foreign referer used: %s", body)
+	}
+	// The first nginx subrequest, and a script's POST, keep the bare 401.
+	r := form("https://blog.example.com/post/1")
+	r.URL.RawQuery = "status=401"
+	if w := serve(s, r); w.Code != http.StatusUnauthorized || strings.Contains(w.Body.String(), "<html") {
+		t.Errorf("nginx subrequest: %d", w.Code)
+	}
+	r = form("https://blog.example.com/post/1")
+	r.Header.Set("Sec-Fetch-Mode", "cors")
+	if w := serve(s, r); w.Code != http.StatusUnauthorized || strings.Contains(w.Body.String(), "<html") {
+		t.Errorf("script POST: %d", w.Code)
+	}
+}

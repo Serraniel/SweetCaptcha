@@ -33,7 +33,8 @@ The proxy must:
 
 - **200** when the request may pass.
 - **302 to the check page** for page loads.
-- **401** for scripts, form posts and other requests that can't follow a redirect to an HTML page, and for every refusal when `?status=401` is set, which nginx needs.
+- **401 with the check page** for a form a browser sends without a valid pass, for example after the pass expired. The page says the form was not sent, and after the check it returns to the page the form was on (from `Referer`, same host only). The proxy must pass the browser's `Sec-Fetch-Mode`, `Referer` and `Accept-Language`, which nginx, Caddy and Traefik do by default.
+- **401** for scripts and other requests that can't follow a redirect to an HTML page, and for every refusal when `?status=401` is set, which nginx needs.
 - **403** for a host no gate covers, so a misconfigured proxy fails closed.
 
 Every answer carries `X-SweetCaptcha-Gate` (`allow; reason=...`, `challenge`, `challenge; reason=pass-rate` or `deny; reason=...`) for your logs. If repeated forwarded headers disagree, the gate doesn't believe them and refuses or challenges the request.

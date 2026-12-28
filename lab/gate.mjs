@@ -13,9 +13,12 @@ const UPSTREAM = { host: '127.0.0.1', port: 18080, localAddress: '127.0.0.2' };
 
 function forward(req, path, headers) {
   return new Promise((resolve, reject) => {
-    const up = http.request({ ...UPSTREAM, method: req.method, path, headers }, resolve);
+    // Like nginx, Caddy and Traefik, the auth subrequest is always a GET; the
+    // original method travels in X-Forwarded-Method.
+    const auth = path.startsWith('/gate/auth');
+    const up = http.request({ ...UPSTREAM, method: auth ? 'GET' : req.method, path, headers }, resolve);
     up.on('error', reject);
-    if (path.startsWith('/gate/auth')) up.end();
+    if (auth) up.end();
     else req.pipe(up);
   });
 }
@@ -45,6 +48,14 @@ export function startGate() {
         'x-forwarded-method': req.method,
         cookie: req.headers.cookie ?? '',
         accept: req.headers.accept ?? '',
+        // nginx auth_request passes these too; the gate uses them to explain a
+        // form sent without a pass, in the visitor's language.
+        // Node's fetch, which the lab's HTTP-client scenarios use in place of
+        // curl, adds Sec-Fetch-Mode by itself; browsers also send
+        // Sec-Fetch-Dest, so only theirs is passed on.
+        'sec-fetch-mode': req.headers['sec-fetch-dest'] ? req.headers['sec-fetch-mode'] ?? '' : '',
+        referer: req.headers.referer ?? '',
+        'accept-language': req.headers['accept-language'] ?? '',
         'user-agent': req.headers['user-agent'] ?? '',
         authorization: req.headers.authorization ?? '',
         // nginx auth_request passes every request header; these carry an
