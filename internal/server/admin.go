@@ -48,11 +48,13 @@ func (s *Server) handleAdminStats(w http.ResponseWriter, r *http.Request) {
 	target := 0.02
 	common := slices.Concat(stats.Base, s.std.counterNames(s.cfg))
 	type siteStats struct {
-		Name    string        `json:"name"`
-		SiteKey string        `json:"sitekey"`
-		Mode    string        `json:"mode"`
-		Shadow  bool          `json:"shadow"`
-		Summary stats.Summary `json:"summary"`
+		Name    string `json:"name"`
+		SiteKey string `json:"sitekey"`
+		Mode    string `json:"mode"`
+		Shadow  bool   `json:"shadow"`
+		// ReportOnly names the site's gates that let everything through.
+		ReportOnly []string      `json:"report_only,omitempty"`
+		Summary    stats.Summary `json:"summary"`
 	}
 	out := make([]siteStats, 0, len(s.cfg.Sites))
 	for i := range s.cfg.Sites {
@@ -64,7 +66,13 @@ func (s *Server) handleAdminStats(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "store-unavailable"})
 			return
 		}
-		out = append(out, siteStats{site.Name, site.SiteKey, string(site.Mode), site.Policy.Shadow, sum})
+		var reportOnly []string
+		for _, g := range s.cfg.Gates {
+			if g.SiteRef == site && g.ReportOnly {
+				reportOnly = append(reportOnly, g.Name)
+			}
+		}
+		out = append(out, siteStats{site.Name, site.SiteKey, string(site.Mode), site.Policy.Shadow, reportOnly, sum})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"sites": out})
 }
