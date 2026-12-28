@@ -550,14 +550,16 @@ async function run() {
       const allowed = statuses.filter((t) => t === 'basic').length;
       // Allowed requests first, then only redirects to the check.
       const ordered = statuses.every((t, i) => t === (i < allowed ? 'basic' : 'opaqueredirect'));
-      await page.goto(`${GATE}/after`);
+      const shown = await page.goto(`${GATE}/after`);
       const rechecked = page.url().includes('/.sweetcaptcha/gate');
+      // The check page says why it is shown again.
+      const explained = rechecked && (await shown.text()).includes('role="status"');
       await page.waitForURL(`${GATE}/after`, { timeout: 45000 });
       const back = (await page.locator('#path').textContent()) === '/after';
       // The start page and the browser's own requests, such as /favicon.ico,
       // also count, so a few of the 20 are used before the loop starts.
-      const ok = ordered && allowed >= 15 && allowed < 20 && rechecked && back;
-      return { result: ok ? 'rechecked' : 'unexpected', reasons: [`allowed=${allowed}`, `ordered=${ordered}`, `rechecked=${rechecked}`, `back=${back}`] };
+      const ok = ordered && allowed >= 15 && allowed < 20 && rechecked && explained && back;
+      return { result: ok ? 'rechecked' : 'unexpected', reasons: [`allowed=${allowed}`, `ordered=${ordered}`, `rechecked=${rechecked}`, `explained=${explained}`, `back=${back}`] };
     }));
     await scenario('Gate: a pass copied to another browser does not work', 'Gate', 'refused', () => withBrowser({}, async (b) => {
       const ctx = await b.newContext({ userAgent: ua });

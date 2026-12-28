@@ -41,6 +41,15 @@ func TestGatePassPerMinute(t *testing.T) {
 	if w.Code != http.StatusFound || w.Header().Get(headerGate) != "challenge; reason=pass-rate" {
 		t.Fatalf("over the cap: %d %q", w.Code, w.Header().Get(headerGate))
 	}
+	// The check page says why it is shown again, whatever the proxy sends.
+	page := func(c *http.Cookie) string {
+		r := proxied(http.MethodGet, gatePrefix+"/gate?r=/post/1&hl=en", "")
+		r.AddCookie(c)
+		return serve(s, r).Body.String()
+	}
+	if !strings.Contains(page(first), `role="status"`) {
+		t.Error("check page does not explain the repeated check")
+	}
 	// A new pass has its own count, so a person who solves again goes on.
 	second := passCookie(t, s, ts)
 	if second.Value == first.Value {
@@ -48,6 +57,9 @@ func TestGatePassPerMinute(t *testing.T) {
 	}
 	if w := ask(second); w.Code != http.StatusOK {
 		t.Fatalf("new pass refused: %d", w.Code)
+	}
+	if strings.Contains(page(second), `role="status"`) {
+		t.Error("explanation shown for a pass within its cap")
 	}
 	site := cfg.Gates[0].SiteRef
 	sum, err := s.stats.Summarise(context.Background(), site.Name, stats.Base, 1, 0.02)
