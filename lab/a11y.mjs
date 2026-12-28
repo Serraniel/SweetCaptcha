@@ -411,6 +411,27 @@ async function run() {
       return (await sideways(page)) ? { result: 'page-scrolls-sideways', reasons: [] } : { result: 'reflows', reasons: [] };
     }));
   }
+  // The admin page, after loading stats with the lab's admin token, by
+  // keyboard only: token field, period menu, then Load.
+  for (const scheme of ['light', 'dark']) {
+    await scenario(`Admin page (${scheme}): usable by keyboard, no serious axe findings`, 'Accessibility', 'clean', () => withContext({ colorScheme: scheme }, async (page) => {
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+      await page.goto(`${BASE}/admin/`);
+      await page.keyboard.press('Tab');
+      if ((await page.evaluate(() => document.activeElement?.id)) !== 't') return { result: 'token-not-first', reasons: [] };
+      await page.keyboard.type('lab-admin-token');
+      const stats = page.waitForResponse((r) => r.url().includes('/admin/api/stats'), { timeout: 10000 });
+      await page.keyboard.press('Enter');
+      const status = (await stats).status();
+      if (status !== 200) return { result: 'stats-failed', reasons: [String(status)] };
+      if (!(await page.locator('#o .card').first().waitFor({ timeout: 5000 }).then(() => true, () => false))) {
+        return { result: 'not-rendered', reasons: [...errors, `e=${await page.locator('#e').textContent()}`] };
+      }
+      const violations = await axe(page);
+      return violations.length ? { result: 'axe', reasons: violations } : { result: 'clean', reasons: [] };
+    }));
+  }
   await scenario('Help page in dark mode: no serious axe findings', 'Accessibility', 'clean', () => withContext({ colorScheme: 'dark' }, async (page) => {
     await page.goto(`${BASE}/v1/help?k=lab_standard&l=en`);
     const violations = await axe(page);
