@@ -99,6 +99,7 @@ Proposals 2 to 5 are implemented (issues #26, #27, #28 and #29). Proposal 1 is a
 | Route | Current defence | Residual risk |
 |---|---|---|
 | Reuse a pass from another browser or network | The pass is sealed and bound to the gate, host, a keyed User-Agent tag and, by default, the /24 or /48 network | A bot on the same network with the same User-Agent can reuse a pass until it expires; `passes_valid_from` revokes all passes at once. |
+| Solve once, then scrape in bulk on the pass | `pass_per_minute` (opt-in) sends a pass back to the check after that many requests in a minute | Off by default; a slow scraper below the cap keeps its pass until it expires. |
 | Reach a protected path through an allow rule | Allow paths match only canonical paths; `..`, duplicate or encoded slashes and dots, `;`, `#`, and encoded `%`, `#` and `?` never match; deny paths apply before network and agent allowances | A path rule that is broader than intended, which the operator controls. |
 | Pretend to be a search engine | Forward-confirmed reverse DNS against the crawler's own domains | None known for the listed crawlers. |
 | Replay a signed agent's request | Signatures expire within 24 hours; signatures with a nonce are accepted once; `require_nonce` refuses signatures without one, and `max_age` shortens the window | Without `require_nonce`, a captured signature without a nonce works until it expires. |
