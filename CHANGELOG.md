@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.3](https://github.com/Serraniel/SweetCaptcha/compare/v0.10.2...v0.10.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* make the language menus at least 24 px tall ([#222](https://github.com/Serraniel/SweetCaptcha/issues/222)) ([9b8da63](https://github.com/Serraniel/SweetCaptcha/commit/9b8da633ca838fc26b07db739da927c2e148eb9b)), refs [#221](https://github.com/Serraniel/SweetCaptcha/issues/221)
+
 ## [0.10.2](https://github.com/Serraniel/SweetCaptcha/compare/v0.10.1...v0.10.2) (2026-12-28)
 
 
