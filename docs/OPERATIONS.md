@@ -145,6 +145,7 @@ gates:
     pass_ttl: 12h              # 5m to 720h
     # passes_valid_from: 2026-12-28T10:00:00Z   # revoke every pass issued before this time
     bind_network: true         # a pass works only from the /24 or /48 that earned it
+    # pass_per_minute: 600     # optional: requests one pass may authorise per minute
 ```
 
 The site must allow the action `gate` if it restricts actions, and must not be `score_only`. Strict sites work: the interstitial then runs proof of work only.
@@ -154,9 +155,11 @@ What the proxy must do:
 - Ask `GET /gate/auth` before each request and send `X-Forwarded-Host`, `X-Forwarded-Uri`, `X-Forwarded-Method`, `X-Forwarded-Proto` and `X-Forwarded-For`, plus the visitor's `Cookie`, `User-Agent` and `Accept` headers. These are believed only from addresses in `trusted_proxies`. Have the proxy replace them rather than extend what the client sent, as the examples below do. Repeated `X-Forwarded-For` lines are read together, and the rightmost address that is not a trusted proxy is the client; host, target or method headers whose values disagree are not believed, and the gate refuses or challenges the request.
 - Route `/.sweetcaptcha/` on the protected host to SweetCaptcha, so the pass cookie belongs to that host.
 
-`/gate/auth` answers 200 when the request may pass. Otherwise it answers 302 to the interstitial for page loads, and 401 for scripts, form posts and other requests that cannot follow a redirect to an HTML page. With `?status=401` it always answers 401, which nginx needs. Every answer carries `X-SweetCaptcha-Gate` (`allow; reason=...`, `challenge` or `deny; reason=...`) for your logs. A host that no gate covers gets 403, so a proxy misconfiguration fails closed.
+`/gate/auth` answers 200 when the request may pass. Otherwise it answers 302 to the interstitial for page loads, and 401 for scripts, form posts and other requests that cannot follow a redirect to an HTML page. With `?status=401` it always answers 401, which nginx needs. Every answer carries `X-SweetCaptcha-Gate` (`allow; reason=...`, `challenge`, `challenge; reason=pass-rate` or `deny; reason=...`) for your logs. A host that no gate covers gets 403, so a proxy misconfiguration fails closed.
 
 The pass cookie is sealed, `HttpOnly`, `SameSite=Lax`, and on HTTPS `Secure` with the `__Host-` prefix. It is bound to the gate, the host and the browser's User-Agent, and by default to the client network. To revoke all passes, rotate the master key.
+
+A pass is valid for `pass_ttl`, so a scraper that solves the check once can use the pass for many requests. `pass_per_minute` caps how many requests one pass may authorise per minute. Past the cap, the pass is refused until the minute is over (`challenge; reason=pass-rate`, counted as `gate_pass_limited`), and the visitor is checked again. A person who solves again gets a new pass with its own count. Every request the proxy asks about counts, including images, scripts and styles, so set the cap well above one person's browsing, or exempt static files with `allow.paths`. It is off by default. When on, it adds one store counter per request that carries a pass.
 
 nginx:
 

@@ -402,8 +402,9 @@ func (s *Server) uaTag(ua string) string {
 }
 
 // validPass checks the visitor's pass cookie without touching the store, so the
-// auth endpoint stays cheap on every request.
-func (s *Server) validPass(r *http.Request, g *config.Gate, host string) bool {
+// auth endpoint stays cheap on every request; only pass_per_minute adds a
+// counter. It returns an identifier of the pass for that counter.
+func (s *Server) validPass(r *http.Request, g *config.Gate, host string) (id string, ok bool) {
 	for _, name := range []string{passCookieSecure, passCookiePlain} {
 		c, err := r.Cookie(name)
 		if err != nil || len(c.Value) > maxTokenLen {
@@ -425,9 +426,21 @@ func (s *Server) validPass(r *http.Request, g *config.Gate, host string) bool {
 		if p.Net != "" && p.Net != s.networkPseudonym(s.clientAddr(r)) {
 			continue
 		}
-		return true
+		// Every pass is sealed with a fresh nonce, so its value identifies it.
+		sum := sha256.Sum256([]byte(c.Value))
+		return base64.RawURLEncoding.EncodeToString(sum[:12]), true
 	}
-	return false
+	return "", false
+}
+
+// passOverRate counts a request against its pass and reports whether the pass
+// went over the gate's pass_per_minute. A store error does not block anyone.
+func (s *Server) passOverRate(r *http.Request, g *config.Gate, id string) bool {
+	if g.PassPerMinute <= 0 {
+		return false
+	}
+	n, err := s.store.Incr(r.Context(), "gpr:"+g.Name+":"+id, 1, time.Minute)
+	return err == nil && n > int64(g.PassPerMinute)
 }
 
 // navigational reports whether the original request was a page load that can be
@@ -482,13 +495,18 @@ func (s *Server) handleGateAuth(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "rate limit for this agent reached", http.StatusForbidden)
 		return
 	}
-	if s.validPass(r, g, host) {
-		w.Header().Set(headerGate, "allow; reason=pass")
-		w.WriteHeader(http.StatusOK)
-		return
+	challenge := "challenge"
+	if id, ok := s.validPass(r, g, host); ok {
+		if !s.passOverRate(r, g, id) {
+			w.Header().Set(headerGate, "allow; reason=pass")
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		s.stats.Add(r.Context(), g.SiteRef.Name, stats.GatePassLimited)
+		challenge = "challenge; reason=pass-rate"
 	}
 	s.stats.Add(r.Context(), g.SiteRef.Name, stats.GateChallenge)
-	w.Header().Set(headerGate, "challenge")
+	w.Header().Set(headerGate, challenge)
 	if r.URL.Query().Get("status") == "401" || !s.navigational(r) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.WriteHeader(http.StatusUnauthorized)

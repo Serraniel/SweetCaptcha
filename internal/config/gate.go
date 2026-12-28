@@ -30,6 +30,14 @@ type Gate struct {
 	// PassesValidFrom revokes every pass issued before this time, for example
 	// after an incident or a policy change. Visitors are simply checked again.
 	PassesValidFrom time.Time `yaml:"passes_valid_from"`
+	// PassPerMinute, when set, caps the requests one pass may authorise per
+	// minute. Over it, the pass stops working until the minute is over and
+	// the visitor is checked again, so bulk scraping on one solved check costs
+	// a new solve every PassPerMinute requests. Every request the proxy asks
+	// about counts, including images, scripts and styles, so set it well
+	// above what one person's browsing needs, or exempt static files with an
+	// allow rule.
+	PassPerMinute int `yaml:"pass_per_minute"`
 	// BindNetwork ties a pass to the client's /24 or /48 network. Default true.
 	BindNetwork *bool `yaml:"bind_network"`
 
@@ -243,6 +251,9 @@ func (c *Config) finishGates() error {
 		}
 		if g.PassTTL < 5*time.Minute || g.PassTTL > 30*24*time.Hour {
 			return fmt.Errorf("gate %q: pass_ttl must be between 5m and 720h", g.Name)
+		}
+		if g.PassPerMinute < 0 {
+			return fmt.Errorf("gate %q: pass_per_minute must not be negative", g.Name)
 		}
 	}
 	hosts := map[string]string{}
