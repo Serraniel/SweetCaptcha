@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.9.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.8.0...v0.9.0) (2026-12-28)
+
+
+### Features
+
+* explain a repeated gate check after pass_per_minute ([#199](https://github.com/Serraniel/SweetCaptcha/issues/199)) ([3674575](https://github.com/Serraniel/SweetCaptcha/commit/367457506e9adae8c507a25677df8fd87c1ead43)), refs [#198](https://github.com/Serraniel/SweetCaptcha/issues/198)
+
+
+### Bug Fixes
+
+* keep the chosen language on a failed gate check ([#202](https://github.com/Serraniel/SweetCaptcha/issues/202)) ([4c6cccb](https://github.com/Serraniel/SweetCaptcha/commit/4c6cccb1fcb7d0396d71a93affea20e5e7b0dd02)), refs [#201](https://github.com/Serraniel/SweetCaptcha/issues/201)
+
 ## [0.8.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.7.0...v0.8.0) (2026-12-28)
 
 
