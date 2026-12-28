@@ -82,7 +82,7 @@ func newTest(t *testing.T, sites string) (*Server, *httptest.Server) {
 	return s, ts
 }
 
-func postJSON(t *testing.T, url string, body any, headers ...string) (*http.Response, map[string]any) {
+func postJSON(t testing.TB, url string, body any, headers ...string) (*http.Response, map[string]any) {
 	t.Helper()
 	raw, err := json.Marshal(body)
 	if err != nil {
@@ -108,7 +108,7 @@ func postJSON(t *testing.T, url string, body any, headers ...string) (*http.Resp
 	return resp, out
 }
 
-func powParams(t *testing.T, view map[string]any) pow.Params {
+func powParams(t testing.TB, view map[string]any) pow.Params {
 	t.Helper()
 	salt, err := base64.StdEncoding.DecodeString(view["salt"].(string))
 	if err != nil {
@@ -117,7 +117,7 @@ func powParams(t *testing.T, view map[string]any) pow.Params {
 	return pow.Params{Algo: view["algo"].(string), Bits: int(view["bits"].(float64)), Count: int(view["count"].(float64)), Salt: salt}
 }
 
-func solvePow(t *testing.T, view map[string]any) []uint32 {
+func solvePow(t testing.TB, view map[string]any) []uint32 {
 	t.Helper()
 	nonces, err := powParams(t, view).Solve()
 	if err != nil {
