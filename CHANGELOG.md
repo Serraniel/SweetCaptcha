@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.18.0...v0.18.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **widget:** explain rate limits, send Retry-After, and fit the text ([#274](https://github.com/Serraniel/SweetCaptcha/issues/274)) ([cacaad7](https://github.com/Serraniel/SweetCaptcha/commit/cacaad71f962a37b8ccbf17fbcc497fa00aa6569)), refs [#273](https://github.com/Serraniel/SweetCaptcha/issues/273)
+
 ## [0.18.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.17.0...v0.18.0) (2026-12-28)
 
 
