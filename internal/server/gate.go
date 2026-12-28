@@ -52,6 +52,7 @@ type passClaims struct {
 	Issued int64 `json:"i,omitempty"`
 }
 
+//nolint:misspell // Translations, which an English spell checker misreads.
 var gateText = map[string]struct{ title, intro, noscript, cont, failed, language, apply string }{
 	"en": {
 		title:    "One moment, please",

@@ -11,6 +11,8 @@ import (
 // advice without describing what the detection looks at. It has the widget's
 // languages (web/src/frame/i18n.ts); TestPageTextsCoverWidgetLanguages checks
 // that they stay in step.
+//
+//nolint:misspell // Translations, which an English spell checker misreads.
 var helpText = map[string]struct {
 	title, intro, back, language, apply string
 	tips                                []string
