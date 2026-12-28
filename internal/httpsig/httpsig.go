@@ -72,6 +72,7 @@ type Request struct {
 type Result struct {
 	KeyID   string
 	Label   string
+	Created time.Time
 	Expires time.Time
 	// Nonce is the signature's nonce, if it has one. A signer that sends one
 	// asks for replays to be rejected.
@@ -134,7 +135,7 @@ func Verify(r Request, keys map[string]Key, now time.Time) (Result, error) {
 		if !ed25519.Verify(key.Pub, []byte(base), sig) {
 			return Result{}, ErrInvalid
 		}
-		return Result{KeyID: key.ID, Label: label, Expires: expires, Nonce: p.nonce}, nil
+		return Result{KeyID: key.ID, Label: label, Created: created, Expires: expires, Nonce: p.nonce}, nil
 	}
 	return Result{}, ErrNoSignature
 }

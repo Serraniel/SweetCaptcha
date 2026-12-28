@@ -71,7 +71,7 @@ Each row gives the route, what defends against it today, and what is left.
 | Make puzzle generation expensive | A puzzle costs about 20-50 ms and is only reached after proof of work | A distributed attacker who pays the work can still add server load. |
 | Brute-force the admin token | Constant-time comparison; failures throttled per address | None known |
 | Brute-force site secrets at siteverify | Constant-time comparison; secrets are at least 16 characters; invalid secrets throttled per address | None known |
-| Forge `X-Forwarded-For` | Believed only from configured trusted proxies | Misconfigured `trusted_proxies` |
+| Forge `X-Forwarded-For` | Believed only from configured trusted proxies; all header lines are read, so a proxy that appends its own line still wins; conflicting host, target or method headers are not believed | Misconfigured `trusted_proxies` |
 | Read raw signals from storage | Raw signals are never stored | None known |
 | Steal keys from the container | Read-only, non-root, distroless image | Host compromise |
 
@@ -99,9 +99,9 @@ Proposals 2 to 5 are implemented (issues #26, #27, #28 and #29). Proposal 1 is a
 | Route | Current defence | Residual risk |
 |---|---|---|
 | Reuse a pass from another browser or network | The pass is sealed and bound to the gate, host, a keyed User-Agent tag and, by default, the /24 or /48 network | A bot on the same network with the same User-Agent can reuse a pass until it expires; `passes_valid_from` revokes all passes at once. |
-| Reach a protected path through an allow rule | Allow paths match only canonical paths; `..`, duplicate or encoded slashes and dots, `;` and `#` never match; deny paths apply before network and agent allowances | A path rule that is broader than intended, which the operator controls. |
+| Reach a protected path through an allow rule | Allow paths match only canonical paths; `..`, duplicate or encoded slashes and dots, `;`, `#`, and encoded `%`, `#` and `?` never match; deny paths apply before network and agent allowances | A path rule that is broader than intended, which the operator controls. |
 | Pretend to be a search engine | Forward-confirmed reverse DNS against the crawler's own domains | None known for the listed crawlers. |
-| Replay a signed agent's request | Signatures expire within 24 hours; signatures with a nonce are accepted once | Without a nonce, a captured signature works until it expires. |
+| Replay a signed agent's request | Signatures expire within 24 hours; signatures with a nonce are accepted once; `require_nonce` refuses signatures without one, and `max_age` shortens the window | Without `require_nonce`, a captured signature without a nonce works until it expires. |
 | Bypass the proxy | Only the proxy's own configuration | A site reachable without the proxy is not protected. |
 
 ## What an operator should do
