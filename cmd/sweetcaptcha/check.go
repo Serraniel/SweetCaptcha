@@ -54,6 +54,9 @@ func configWarnings(cfg *config.Config) []string {
 		}
 	}
 	for _, g := range cfg.Gates {
+		if g.ReportOnly {
+			w = append(w, fmt.Sprintf("gate %q is report_only: it lets every request through and only records what it would do", g.Name))
+		}
 		if !g.BindNetworkOn() {
 			w = append(w, fmt.Sprintf("gate %q: bind_network is off, so a copied pass works from any network with the same User-Agent", g.Name))
 		}
