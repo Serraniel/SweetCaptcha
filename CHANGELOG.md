@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.4](https://github.com/Serraniel/SweetCaptcha/compare/v0.10.3...v0.10.4) (2026-12-28)
+
+
+### Security
+
+* allow only the admin page's own script by hash ([#225](https://github.com/Serraniel/SweetCaptcha/issues/225)) ([beeb0e5](https://github.com/Serraniel/SweetCaptcha/commit/beeb0e55a53c23159e57d41e5632c9e7aa0ede2e)), refs [#224](https://github.com/Serraniel/SweetCaptcha/issues/224)
+
 ## [0.10.3](https://github.com/Serraniel/SweetCaptcha/compare/v0.10.2...v0.10.3) (2026-12-28)
 
 
