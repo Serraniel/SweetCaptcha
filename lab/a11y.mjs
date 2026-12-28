@@ -389,10 +389,39 @@ async function run() {
       return { result: 'reflows', reasons: [] };
     }));
   }
+  // Every control reached by Tab shows where focus is (WCAG 2.4.7): an outline
+  // or a box shadow while it has keyboard focus.
+  const focusRing = async (target, page, steps) => {
+    const missing = [];
+    for (let i = 0; i < steps; i++) {
+      await page.keyboard.press('Tab');
+      const f = await target.evaluate(() => {
+        const e = document.activeElement;
+        if (!e || e === document.body || e.tagName === 'IFRAME') return null;
+        const s = getComputedStyle(e);
+        const ring = (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== 'none';
+        return ring ? null : `${e.tagName}${e.id ? '#' + e.id : ''}.${e.className}`;
+      });
+      if (f) missing.push(f);
+    }
+    return [...new Set(missing)];
+  };
   // The gate's page, with the widget held back so the page stays as a visitor
   // first sees it. The widget's own screens are scanned above.
   const gate = await startGate();
   try {
+    await scenario('Focus is visible on the gate, help and admin pages', 'Accessibility', 'visible', () => withContext({}, async (page) => {
+      const missing = [];
+      await page.route('**/v1/submit', () => undefined);
+      await page.goto(`${GATE}/`);
+      await page.waitForFunction(() => document.querySelector('iframe'));
+      missing.push(...(await focusRing(page, page, 6)).map((m) => `gate ${m}`));
+      await page.goto(`${BASE}/v1/help?k=lab_standard&l=en`);
+      missing.push(...(await focusRing(page, page, 6)).map((m) => `help ${m}`));
+      await page.goto(`${BASE}/admin/`);
+      missing.push(...(await focusRing(page, page, 4)).map((m) => `admin ${m}`));
+      return missing.length ? { result: 'invisible-focus', reasons: missing } : { result: 'visible', reasons: [] };
+    }));
     for (const hl of ['en', 'de', 'ar']) {
       await scenario(`Gate page (${hl}): no serious axe findings, language menu usable by keyboard`, 'Accessibility', 'clean', () => withContext({}, async (page) => {
         await page.route('**/v1/api.js*', (route) => route.abort());
@@ -507,6 +536,11 @@ async function run() {
       return !(parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none') && !(parseFloat(s.outlineWidth) > 0 && s.outlineStyle !== 'none');
     }).map((e) => e.tagName + ':' + (e.id || e.textContent.trim().slice(0, 20))));
     return invisible.length ? { result: 'edgeless-controls', reasons: invisible } : { result: 'visible', reasons: [] };
+  }));
+  await scenario('Focus is visible in a task', 'Accessibility', 'visible', () => withContext({}, async (page) => {
+    const frame = await openTaskByKeyboard(page, 'line-trace');
+    const missing = await focusRing(frame, page, 20);
+    return missing.length ? { result: 'invisible-focus', reasons: missing } : { result: 'visible', reasons: [] };
   }));
   await scenario('Help page in dark mode: no serious axe findings', 'Accessibility', 'clean', () => withContext({ colorScheme: 'dark' }, async (page) => {
     await page.goto(`${BASE}/v1/help?k=lab_standard&l=en`);
