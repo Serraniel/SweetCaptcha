@@ -160,6 +160,7 @@ func (s *Server) handleChallenge(w http.ResponseWriter, r *http.Request) {
 		return
 	} else if limited {
 		s.stats.Add(ctx, site.Name, stats.AgentLimited)
+		s.stats.Add(ctx, site.Name, stats.AgentLimitedCounter(name))
 	}
 	// Difficulty adapts to load in both modes. It uses only the transient
 	// per-address counter and an aggregate per-site counter.
@@ -405,6 +406,7 @@ func (s *Server) issueAgentToken(w http.ResponseWriter, r *http.Request, site *c
 		return
 	}
 	s.stats.Add(r.Context(), site.Name, stats.AgentPass)
+	s.stats.Add(r.Context(), site.Name, stats.AgentCounter(agent))
 	writeJSON(w, http.StatusOK, challengeResponse{Status: "pass", Mode: site.Mode, Token: sealed, TTL: int(site.TokenTTL.Seconds())})
 }
 

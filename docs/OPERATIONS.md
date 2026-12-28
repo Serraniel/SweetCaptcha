@@ -259,7 +259,7 @@ sites:
         per_minute: 30                 # optional cap; over it the agent gets a normal challenge
 ```
 
-Here `@authority` is the host and port of SweetCaptcha itself, as the client addressed it. `per_minute` caps how often one agent is let through, counted per gate or per site across all its requests. On a gate, an agent over its cap is refused with 403, `Retry-After: 60` and `deny; reason=agent-limit=<name>` in `X-SweetCaptcha-Gate`; in the widget it gets the ordinary challenge. Both are counted as `agent_limited`.
+Here `@authority` is the host and port of SweetCaptcha itself, as the client addressed it. `per_minute` caps how often one agent is let through, counted per gate or per site across all its requests. On a gate, an agent over its cap is refused with 403, `Retry-After: 60` and `deny; reason=agent-limit=<name>` in `X-SweetCaptcha-Gate`; in the widget it gets the ordinary challenge. Both are counted as `agent_limited`. The admin page also counts each agent by name: `agent:<name>` for requests let through or tokens issued, and `agent_limited:<name>` for refusals over its cap.
 
 `sweetcaptcha token` prints a new token and its hash. Only the hash goes into the configuration; give the token to the client. A machine token passes everywhere, including denied paths. Deny paths apply to allowed networks too, so an office network still needs a pass for `/admin/`. Path rules apply only to canonical paths: a target with `..` segments, duplicate slashes, encoded slashes or dots, or `;` parameters never matches an allow path, because the upstream might map it to another path. The rule that let a request through is named in `X-SweetCaptcha-Gate`, for example `allow; reason=token=uptime-monitor`, and counted as `gate_allow`.
 
