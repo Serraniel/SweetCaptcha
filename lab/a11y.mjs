@@ -244,6 +244,64 @@ async function run() {
       return on === off ? { result: 'selection-invisible', reasons: [on] } : { result: 'distinct', reasons: [] };
     }));
   }
+  // Target size (WCAG 2.5.8): controls are at least 24 by 24 CSS pixels.
+  // Links inside running text are exempt.
+  const smallTargets = (target, scope) => target.evaluate((scope) => [...document.querySelectorAll(`${scope} button, ${scope} input:not([type=hidden]), ${scope} select, ${scope} a`)]
+    .filter((e) => {
+      if (e.closest('[aria-hidden=true]')) return false;
+      // A visually hidden input is operated through its visible label.
+      const label = e.labels?.[0];
+      const r = (label && getComputedStyle(e).opacity === '0' ? label : e).getBoundingClientRect();
+      if (!r.width || !r.height) return false;
+      if (e.tagName === 'A' && getComputedStyle(e).display === 'inline' && e.parentElement?.textContent.trim() !== e.textContent.trim()) return false;
+      return r.width < 24 - 0.5 || r.height < 24 - 0.5;
+    })
+    .map((e) => `${e.tagName}.${e.className}:${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}:${(e.getAttribute('aria-label') || e.textContent).trim().slice(0, 20)}`), scope);
+  for (const family of FAMILIES) {
+    await scenario(`Target size: ${family} task controls are at least 24 px`, 'Accessibility', 'large-enough', () => withContext({}, async (page) => {
+      const frame = await openTaskByKeyboard(page, family);
+      const small = await smallTargets(frame, 'dialog');
+      return small.length ? { result: 'small-targets', reasons: small } : { result: 'large-enough', reasons: [] };
+    }));
+  }
+  // Text spacing (WCAG 1.4.12): with the spacing a user may set, nothing is
+  // cut off, including in the widget's fixed-height resting frame.
+  const SPACING = '* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }';
+  const clipped = (target) => target.evaluate(() => {
+    const out = [];
+    if (document.documentElement.scrollHeight > innerHeight + 1 && getComputedStyle(document.documentElement).overflowY === 'hidden') out.push('document');
+    for (const e of document.querySelectorAll('body *')) {
+      const s = getComputedStyle(e);
+      // Content hidden from everyone on purpose, such as the bot trap link.
+      if (!/hidden|clip/.test(s.overflowX + s.overflowY) || !e.textContent.trim() || e.closest('[aria-hidden=true]')) continue;
+      if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) out.push(`${e.tagName}.${e.className}`);
+    }
+    return out;
+  });
+  await scenario('Checkbox widget: controls are at least 24 px, and all text shows with text spacing', 'Accessibility', 'fits', () => withContext({}, async (page) => {
+    await page.goto(`${BASE}/demo/?k=${key('line-trace')}`);
+    await page.waitForFunction(() => document.querySelector('iframe'));
+    const frame = widgetFrame(page);
+    await frame.locator('button.check, .brand').first().waitFor({ timeout: 15000 });
+    const small = await smallTargets(frame, 'body');
+    if (small.length) return { result: 'small-targets', reasons: small };
+    await frame.addStyleTag({ content: SPACING });
+    await page.waitForTimeout(300);
+    const height = (await page.locator('iframe').boundingBox()).height;
+    const content = await frame.evaluate(() => document.documentElement.scrollHeight);
+    const cut = await clipped(frame);
+    if (content > height + 1) cut.push(`frame content ${content}px in a ${Math.round(height)}px frame`);
+    return cut.length ? { result: 'clipped', reasons: cut } : { result: 'fits', reasons: [] };
+  }));
+  for (const family of FAMILIES) {
+    await scenario(`Text spacing: ${family} task shows all its text`, 'Accessibility', 'fits', () => withContext({}, async (page) => {
+      const frame = await openTaskByKeyboard(page, family);
+      await frame.addStyleTag({ content: SPACING });
+      await page.waitForTimeout(300);
+      const cut = await clipped(frame);
+      return cut.length ? { result: 'clipped', reasons: cut } : { result: 'fits', reasons: [] };
+    }));
+  }
   // Dark mode: the same task checks with the system in dark mode, so axe also
   // checks the dark colours for contrast.
   for (const family of FAMILIES) {
@@ -312,6 +370,12 @@ async function run() {
         return violations.length ? { result: 'axe', reasons: violations } : { result: 'clean', reasons: [] };
       }));
     }
+    await scenario('Target size: gate page controls are at least 24 px', 'Accessibility', 'large-enough', () => withContext({}, async (page) => {
+      await page.route('**/v1/api.js*', (route) => route.abort());
+      await page.goto(`${GATE}/.sweetcaptcha/gate?r=/docs&hl=en`);
+      const small = await smallTargets(page, 'body');
+      return small.length ? { result: 'small-targets', reasons: small } : { result: 'large-enough', reasons: [] };
+    }));
     await scenario('Gate page in dark mode: no serious axe findings', 'Accessibility', 'clean', () => withContext({ colorScheme: 'dark' }, async (page) => {
       await page.route('**/v1/api.js*', (route) => route.abort());
       await page.goto(`${GATE}/.sweetcaptcha/gate?r=/docs&hl=en`);
