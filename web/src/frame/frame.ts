@@ -768,6 +768,10 @@ function rotateView(box: HTMLElement, p: PuzzlePublic): () => number[] {
     slider.max = '357';
     slider.step = '3';
     slider.value = '0';
+    // The slider turns the image clockwise, which does not change with the
+    // reading direction, so it keeps its left-to-right sense in Arabic too:
+    // right and up turn clockwise, as the image shows.
+    slider.dir = 'ltr';
     slider.setAttribute('aria-label', `${t.rotateLabel} ${index + 1}`);
     slider.addEventListener('input', () => {
       values[index] = Number(slider.value);

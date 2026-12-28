@@ -131,6 +131,23 @@ async function run() {
     await scenario(`Keyboard only: ${family} task, all controls reachable and operable, no serious axe findings`, 'Accessibility', 'keyboard-ok',
       () => withContext({}, (page) => keyboardTask(page, family)));
   }
+  // Right to left: the same task checks with the widget in Arabic, plus the
+  // direction and no horizontal overflow, which mirrored layouts often break.
+  for (const family of FAMILIES) {
+    await scenario(`Right to left (ar): ${family} task, keyboard and axe as above, no overflow`, 'Accessibility', 'keyboard-ok',
+      () => withContext({ locale: 'ar' }, async (page) => {
+        const res = await keyboardTask(page, family);
+        if (res.result !== 'keyboard-ok') return res;
+        const frame = widgetFrame(page);
+        const { lang, dir, overflow } = await frame.evaluate(() => ({
+          lang: document.documentElement.lang,
+          dir: document.documentElement.dir,
+          overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+        }));
+        if (lang !== 'ar' || dir !== 'rtl') return { result: 'not-rtl', reasons: [`lang=${lang}`, `dir=${dir}`] };
+        return overflow ? { result: 'horizontal-scroll', reasons: [] } : res;
+      }));
+  }
   await scenario('Keyboard only: the wait path from a task to a verified form', 'Accessibility', 'pass', () => withContext({}, async (page) => {
     await openTaskByKeyboard(page, 'line-trace');
     await tabTo(page, (f) => /can't do this task/i.test(f));
