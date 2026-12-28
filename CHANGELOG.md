@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.18.1...v0.19.0) (2026-12-28)
+
+
+### Features
+
+* **help:** mention More time and the rate-limit message ([#277](https://github.com/Serraniel/SweetCaptcha/issues/277)) ([f56ce40](https://github.com/Serraniel/SweetCaptcha/commit/f56ce4043eb04f26303741b9cde117ba0b74de18)), refs [#276](https://github.com/Serraniel/SweetCaptcha/issues/276)
+
 ## [0.18.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.18.0...v0.18.1) (2026-12-28)
 
 
