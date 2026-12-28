@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.22.0...v0.23.0) (2026-12-28)
+
+
+### Features
+
+* **admin:** show report-only gates ([#291](https://github.com/Serraniel/SweetCaptcha/issues/291)) ([96a6d70](https://github.com/Serraniel/SweetCaptcha/commit/96a6d705752155ee71dbbf2c64ae3aca84b7d5e2)), refs [#290](https://github.com/Serraniel/SweetCaptcha/issues/290)
+
 ## [0.22.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.21.0...v0.22.0) (2026-12-28)
 
 
