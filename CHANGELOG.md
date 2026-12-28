@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.13.1...v0.14.0) (2026-12-28)
+
+
+### Features
+
+* **widget:** warn before a task expires and offer more time ([#253](https://github.com/Serraniel/SweetCaptcha/issues/253)) ([ecd3993](https://github.com/Serraniel/SweetCaptcha/commit/ecd39934388d55495a859171bd40545493ce70f7))
+
 ## [0.13.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.13.0...v0.13.1) (2026-12-28)
 
 
