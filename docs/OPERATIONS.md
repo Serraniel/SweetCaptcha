@@ -27,6 +27,7 @@ docker compose run --rm sweetcaptcha check --config /etc/sweetcaptcha/config.yam
 - the demo turned on, or an admin token shorter than 24 characters;
 - `trusted_proxies` broader than /8 (IPv4) or /16 (IPv6), or a gate with no `trusted_proxies`;
 - a gate with `bind_network: false`, or a `pass_per_minute` below 60;
+- a hostname wildcard over a single label, such as `*.com`, or a `*` that can never match;
 - a site in shadow mode, `score_only` or `test_mode`;
 - a standard site with `wait_fallback: false` and no `support_url`, which leaves people who can't do visual tasks no way through;
 - a signed agent that accepts signatures without a nonce for a long window.

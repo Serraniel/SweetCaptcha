@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/Serraniel/SweetCaptcha/internal/config"
@@ -35,6 +36,7 @@ func configWarnings(cfg *config.Config) []string {
 		if s.Mode != config.ModeStrict && !s.WaitAllowed() && s.SupportURL == "" {
 			w = append(w, fmt.Sprintf("site %q has wait_fallback off and no support_url: people who cannot do visual tasks have no way through", s.Name))
 		}
+		w = append(w, hostnameWarnings(s)...)
 		switch s.TestMode {
 		case "pass":
 			w = append(w, fmt.Sprintf("site %q has test_mode: pass: every request gets a valid token without any check; never use it in production", s.Name))
@@ -114,4 +116,20 @@ func logConfigWarnings(cfg *config.Config) {
 	for _, w := range configWarnings(cfg) {
 		slog.Warn("configuration", "warning", w)
 	}
+}
+
+// hostnameWarnings flags hostnames entries that match far more than intended,
+// such as *.com, and entries with a * that can never match.
+func hostnameWarnings(s config.Site) []string {
+	var w []string
+	for _, h := range s.Hostnames {
+		suffix, wild := strings.CutPrefix(strings.ToLower(h), "*.")
+		switch {
+		case wild && !strings.Contains(suffix, ".") && suffix != "localhost" && suffix != "test":
+			w = append(w, fmt.Sprintf("site %q: hostname %q matches every site under .%s, so any of them can embed the widget", s.Name, h, suffix))
+		case strings.Contains(suffix, "*"):
+			w = append(w, fmt.Sprintf("site %q: hostname %q never matches; only a leading \"*.\" is a wildcard", s.Name, h))
+		}
+	}
+	return w
 }
