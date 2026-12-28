@@ -48,6 +48,13 @@ const (
 	AgentLimited = "agent_limited"
 )
 
+// AgentCounter counts what a signed agent was let through for: tokens from
+// the widget, requests through a gate.
+func AgentCounter(name string) string { return "agent:" + name }
+
+// AgentLimitedCounter counts a signed agent's refusals over its per_minute.
+func AgentLimitedCounter(name string) string { return "agent_limited:" + name }
+
 // Base lists counters every edition records.
 var Base = []string{Issued, Passed, PowFailed, Replayed, RateLimit, Verified, VerifyFail, Interact, Puzzle, PuzzleOK, PuzzleFail, Wait, Deny, ShadowDiff, BindSkippedFamily, GateChallenge, GatePass, GateAllow, AgentPass, AgentLimited}
 

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/json"
@@ -79,7 +80,7 @@ func TestWidgetSignedAgent(t *testing.T) {
 	}
 	x := base64.RawURLEncoding.EncodeToString(pub)
 	key, _ := httpsig.ParseJWK(httpsig.JWK{Kty: "OKP", Crv: "Ed25519", X: x})
-	_, ts := newTest(t, strictSite+"    signed_agents:\n      - name: helper\n        per_minute: 2\n        keys: [{kty: OKP, crv: Ed25519, x: "+x+"}]\n")
+	srv, ts := newTest(t, strictSite+"    signed_agents:\n      - name: helper\n        per_minute: 2\n        keys: [{kty: OKP, crv: Ed25519, x: "+x+"}]\n")
 	authority := strings.TrimPrefix(ts.URL, "http://")
 	challenge := func(sign bool, authority string) map[string]any {
 		r, _ := http.NewRequest(http.MethodPost, ts.URL+"/v1/challenge", strings.NewReader(`{"sitekey":"sitekey_strict","hostname":"example.com","action":"login"}`))
@@ -119,6 +120,11 @@ func TestWidgetSignedAgent(t *testing.T) {
 	if m := challenge(true, authority); m["status"] == "pass" || m["c"] == nil {
 		t.Fatalf("over the limit: %v", m)
 	}
+	site := &srv.cfg.Sites[0]
+	sum, err := srv.stats.Summarise(context.Background(), site.Name, agentCounterNames(srv.cfg, site), 1, 0.02)
+	if err != nil || sum.Counters["agent:helper"] != 2 || sum.Counters["agent_limited:helper"] != 1 {
+		t.Errorf("per-agent counters: %v %v", err, sum.Counters)
+	}
 }
 
 func TestSignedAgentRateLimit(t *testing.T) {
@@ -148,6 +154,15 @@ func TestSignedAgentRateLimit(t *testing.T) {
 		if i == 3 && (w.Code != http.StatusForbidden || w.Header().Get(headerGate) != "deny; reason=agent-limit=helper") {
 			t.Fatalf("request over the limit: %d %q", w.Code, w.Header().Get(headerGate))
 		}
+	}
+	// The admin page counts per agent, under the gate's site.
+	site := s.cfg.Gates[0].SiteRef
+	sum, err := s.stats.Summarise(context.Background(), site.Name, agentCounterNames(s.cfg, site), 1, 0.02)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sum.Counters["agent:helper"] != 2 || sum.Counters["agent_limited:helper"] != 1 {
+		t.Errorf("per-agent counters: %v", sum.Counters)
 	}
 	if _, err := config.Parse([]byte("secret:\n  master_key: " + testKey + "\nsites:\n" + strings.Replace(sites, "per_minute: 2", "per_minute: -1", 1))); err == nil {
 		t.Error("negative per_minute accepted")

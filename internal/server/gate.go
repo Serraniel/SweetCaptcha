@@ -465,14 +465,18 @@ func (s *Server) handleGateAuth(w http.ResponseWriter, r *http.Request) {
 	verdict, reason := s.gatePolicy(r, g, path, canonical)
 	if verdict {
 		s.stats.Add(r.Context(), g.SiteRef.Name, stats.GateAllow)
+		if name, ok := strings.CutPrefix(reason, "agent="); ok {
+			s.stats.Add(r.Context(), g.SiteRef.Name, stats.AgentCounter(name))
+		}
 		w.Header().Set(headerGate, "allow; reason="+reason)
 		w.WriteHeader(http.StatusOK)
 		return
 	}
 	// A known agent over its rate limit is refused outright: it identified
 	// itself, so a challenge it cannot solve would only waste its requests.
-	if strings.HasPrefix(reason, "agent-limit=") {
+	if name, ok := strings.CutPrefix(reason, "agent-limit="); ok {
 		s.stats.Add(r.Context(), g.SiteRef.Name, stats.AgentLimited)
+		s.stats.Add(r.Context(), g.SiteRef.Name, stats.AgentLimitedCounter(name))
 		w.Header().Set(headerGate, "deny; reason="+reason)
 		w.Header().Set("Retry-After", "60")
 		http.Error(w, "rate limit for this agent reached", http.StatusForbidden)
