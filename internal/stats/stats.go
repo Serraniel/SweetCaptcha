@@ -56,6 +56,12 @@ const (
 // the widget, requests through a gate.
 func AgentCounter(name string) string { return "agent:" + name }
 
+// FamilyCounters are a task family's counters: tasks shown, solved and failed.
+// A family whose solve rate climbs may have been automated.
+func FamilyCounters(family string) (shown, solved, failed string) {
+	return Puzzle + ":" + family, PuzzleOK + ":" + family, PuzzleFail + ":" + family
+}
+
 // AgentLimitedCounter counts a signed agent's refusals over its per_minute.
 func AgentLimitedCounter(name string) string { return "agent_limited:" + name }
 
