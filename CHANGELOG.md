@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.6.2...v0.7.0) (2026-12-28)
+
+
+### Features
+
+* count signed agents by name on the admin page ([#189](https://github.com/Serraniel/SweetCaptcha/issues/189)) ([274ce5a](https://github.com/Serraniel/SweetCaptcha/commit/274ce5a62585ca42ede612e97a7ea162258a014a)), refs [#188](https://github.com/Serraniel/SweetCaptcha/issues/188)
+* let signed agents require a nonce or a shorter signature window ([#192](https://github.com/Serraniel/SweetCaptcha/issues/192)) ([06b35ea](https://github.com/Serraniel/SweetCaptcha/commit/06b35ea4fba6d5c1124c65af253d1ed4b29f13fd)), refs [#190](https://github.com/Serraniel/SweetCaptcha/issues/190)
+
 ## [0.6.2](https://github.com/Serraniel/SweetCaptcha/compare/v0.6.1...v0.6.2) (2026-12-28)
 
 
