@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.5.0...v0.6.0) (2026-12-28)
+
+
+### Features
+
+* add an agent-keys command that reads a key directory ([#176](https://github.com/Serraniel/SweetCaptcha/issues/176)) ([f397f78](https://github.com/Serraniel/SweetCaptcha/commit/f397f78ba8231e9f2a3587b9d411dd3250c68726)), refs [#175](https://github.com/Serraniel/SweetCaptcha/issues/175)
+* translate the help and gate pages into the widget's languages ([#180](https://github.com/Serraniel/SweetCaptcha/issues/180)) ([5e45846](https://github.com/Serraniel/SweetCaptcha/commit/5e458465b5c949db37bf143479497ed55394b17a))
+
+
+### Documentation
+
+* say why scroll jumps stay observed only ([#174](https://github.com/Serraniel/SweetCaptcha/issues/174)) ([04a9de3](https://github.com/Serraniel/SweetCaptcha/commit/04a9de3932abee9a724840d5b7b5224a2df43c1d)), refs [#118](https://github.com/Serraniel/SweetCaptcha/issues/118)
+
 ## [0.5.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.4.0...v0.5.0) (2026-12-27)
 
 
