@@ -319,7 +319,7 @@ class Widget {
     this.expired = true;
     this.clearToken();
     resolve(this.opts['expired-callback'])?.();
-    if (this.opts['refresh-expired'] !== 'never' && this.opts['refresh-expired'] !== 'manual' && !this.deferred) this.reset();
+    if (this.opts['refresh-expired'] !== 'never' && this.opts['refresh-expired'] !== 'manual' && !this.deferred) this.reset(true);
   }
 
   private clearToken(): void {
@@ -406,12 +406,12 @@ class Widget {
 
   private saved = '';
 
-  reset(): void {
+  reset(expired = false): void {
     this.clearToken();
     this.clearTimers();
     this.setOverlay(false);
     window.clearTimeout(this.expiryTimer);
-    this.post({ type: 'reset' });
+    this.post({ type: 'reset', expired });
     this.start();
   }
 

@@ -91,6 +91,24 @@ function brandLine(): HTMLElement {
   return line;
 }
 
+// After a token expired, the checkbox says so until it is ticked again, and a
+// live region that stays in the page announces it once.
+let expiredNotice = false;
+const live = el('div', 'sr-live');
+live.setAttribute('aria-live', 'polite');
+document.body.append(live);
+
+function checkboxText(): HTMLElement {
+  if (!expiredNotice) return el('div', 'status', t.checkbox);
+  window.setTimeout(() => { live.textContent = t.expired; }, 100);
+  return el('div', 'status', t.expired);
+}
+
+function clearExpired(): void {
+  expiredNotice = false;
+  live.textContent = '';
+}
+
 function statusLine(message: string): HTMLElement {
   const status = el('div', 'status', message);
   status.setAttribute('role', 'status');
@@ -362,6 +380,7 @@ function pass(token: string, ttl: number): void {
   openPuzzle = null;
   send('overlay', { on: false });
   badge('ok', t.verified);
+  clearExpired();
   send('token', { token, ttl });
 }
 
@@ -420,10 +439,11 @@ function showCheckbox(r: SubmitReply, action: string, cdata: string, mine: numbe
   b.setAttribute('role', 'checkbox');
   b.setAttribute('aria-checked', 'false');
   const text = el('div', 'text');
-  text.append(el('div', 'status', t.checkbox), brandLine());
+  text.append(checkboxText(), brandLine());
   b.append(el('div', 'box'), text);
   b.addEventListener('click', () => {
     checkboxPrompt = null;
+    clearExpired();
     void (async () => {
       const click = hooks.__sweetcaptchaClick?.();
       busyWithProgress(t.verifying);
@@ -519,10 +539,11 @@ function offerTask(action: string, cdata: string, mine: number): void {
   b.setAttribute('role', 'checkbox');
   b.setAttribute('aria-checked', 'false');
   const text = el('div', 'text');
-  text.append(el('div', 'status', t.checkbox), brandLine());
+  text.append(checkboxText(), brandLine());
   b.append(el('div', 'box'), text);
   const open = () => {
     checkboxPrompt = null;
+    clearExpired();
     const keep = openPuzzle;
     if (keep && keep.expires > new Date().getTime() && mine === generation) {
       showPuzzle(keep.reply, action, cdata, mine);
@@ -823,6 +844,8 @@ window.addEventListener('message', (ev: MessageEvent<HostMessage>) => {
     case 'reset':
       generation++;
       stopWorkers();
+      expiredNotice = ev.data.expired === true;
+      if (!expiredNotice) live.textContent = '';
       break;
   }
 });

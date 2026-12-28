@@ -47,6 +47,17 @@ sites:
     policy: {step_up_above: 0.001, puzzle_above: 0.999, deny_above: 0.9999}
     pow: {step_up: {algo: scrypt, bits: 4, count: 2}}
     limits: {soft_per_minute: 100000, hard_per_minute: 1000000, network_memory: false}
+  # Like lab-stepup, with the shortest token lifetime, so the accessibility run
+  # can watch a token expire and the checkbox come back.
+  - name: lab-expiry
+    sitekey: lab_expiry
+    secret: lab-expiry-secret-value
+    mode: standard
+    hostnames: [localhost]
+    token_ttl: 30s
+    policy: {step_up_above: 0.001, puzzle_above: 0.999, deny_above: 0.9999}
+    pow: {step_up: {algo: scrypt, bits: 4, count: 2}}
+    limits: {soft_per_minute: 100000, hard_per_minute: 1000000, network_memory: false}
   # Forces a puzzle, to exercise the interface and the wait path.
   - name: lab-puzzle
     sitekey: lab_puzzle

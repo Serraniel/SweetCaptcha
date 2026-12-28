@@ -189,6 +189,22 @@ async function run() {
     const data = JSON.parse(await page.locator('#result').textContent());
     return { result: data.success ? 'pass' : 'rejected', via: data.via, reasons: data.reasons ?? [] };
   }));
+  // When a token expires, the widget resets. If the checkbox comes back, it
+  // says why, and a live region announces it once.
+  await scenario('Expired token: the checkbox comes back and says why', 'Accessibility', 'explained', () => withContext({}, async (page) => {
+    await page.goto(`${BASE}/demo/?k=lab_expiry`);
+    const frame = widgetFrame(page);
+    await frame.locator('button.check').click({ timeout: 20000 });
+    await page.waitForFunction(() => document.querySelector('input[name="sc-response"]')?.value, null, { timeout: 30000 });
+    await page.waitForFunction(() => !document.querySelector('input[name="sc-response"]')?.value, null, { timeout: 40000 });
+    await frame.locator('button.check').waitFor({ timeout: 20000 });
+    await page.waitForTimeout(300);
+    const shown = (await frame.locator('button.check .status').textContent()).trim();
+    const told = (await frame.locator('.sr-live').textContent()).trim();
+    if (!/expired/i.test(shown) || shown !== told) return { result: 'unexplained', reasons: [shown, told] };
+    const violations = await axe(frame);
+    return violations.length ? { result: 'axe', reasons: violations } : { result: 'explained', reasons: [] };
+  }));
   await scenario('Reduced motion: the moving task starts still and plays on request', 'Accessibility', 'still-then-plays', () => withContext({ reducedMotion: 'reduce' }, async (page) => {
     const frame = await openTaskByKeyboard(page, 'kinetic');
     const film = frame.locator('.film');
