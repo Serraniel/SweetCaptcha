@@ -159,7 +159,7 @@ What the proxy must do:
 
 The pass cookie is sealed, `HttpOnly`, `SameSite=Lax`, and on HTTPS `Secure` with the `__Host-` prefix. It is bound to the gate, the host and the browser's User-Agent, and by default to the client network. To revoke all passes, rotate the master key.
 
-A pass is valid for `pass_ttl`, so a scraper that solves the check once can use the pass for many requests. `pass_per_minute` caps how many requests one pass may authorise per minute. Past the cap, the pass is refused until the minute is over (`challenge; reason=pass-rate`, counted as `gate_pass_limited`), and the visitor is checked again. The check page then explains, in the visitor's language, that it is shown again because of many requests in a short time. It reads the pass cookie itself, so this works behind any proxy. A person who solves again gets a new pass with its own count. Every request the proxy asks about counts, including images, scripts and styles, so set the cap well above one person's browsing, or exempt static files with `allow.paths`. It is off by default. When on, it adds one store counter per request that carries a pass.
+A pass is valid for `pass_ttl`, so a scraper that solves the check once can use the pass for many requests. `pass_per_minute` caps how many requests one pass may authorise per minute. Past the cap, the pass is refused until the minute is over (`challenge; reason=pass-rate`, counted as `gate_pass_limited`), and the visitor is checked again. The check page then explains, in the visitor's language, that it is shown again because of many requests in a short time. It reads the pass cookie itself, so this works behind any proxy. A person who solves again gets a new pass with its own count. Every request the proxy asks about counts, including images, scripts and styles, so set the cap well above one person's browsing, or exempt static files, as shown after the nginx example. It is off by default. When on, it adds one store counter per request that carries a pass.
 
 nginx:
 
@@ -200,6 +200,16 @@ location @sweetcaptcha {
   proxy_set_header X-Forwarded-For $remote_addr;
 }
 ```
+
+Static files can skip the check entirely. They then do not count against `pass_per_minute` and cost SweetCaptcha nothing, but anyone can fetch them. Do this only for locations that nginx serves from disk with `root` or `alias`:
+
+```nginx
+location /assets/ {
+  root /srv/blog/public;    # served by nginx itself; no auth_request here
+}
+```
+
+Do not skip the check for a location that proxies to the application. nginx forwards the original request target, which the application may map to another path. Then a request such as `/assets/..%2fadmin` would reach a protected page without a check. For files the application serves, use `allow.paths` instead (below): SweetCaptcha matches allow paths only against canonical targets.
 
 Caddy:
 
