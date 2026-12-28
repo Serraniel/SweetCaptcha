@@ -395,6 +395,9 @@ func TestRateLimitAndAdaptiveDifficulty(t *testing.T) {
 	if resp.StatusCode != http.StatusOK || resp2.StatusCode != http.StatusTooManyRequests {
 		t.Errorf("hard limit: %d then %d", resp.StatusCode, resp2.StatusCode)
 	}
+	if got := resp2.Header.Get("Retry-After"); got != "60" {
+		t.Errorf("hard limit Retry-After %q", got)
+	}
 }
 
 func TestStrictResponsesNameNoCollector(t *testing.T) {
@@ -508,6 +511,9 @@ func TestInvalidSecretsAreThrottled(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusTooManyRequests {
 		t.Errorf("status %d after repeated invalid secrets", resp.StatusCode)
+	}
+	if got := resp.Header.Get("Retry-After"); got != "600" {
+		t.Errorf("Retry-After %q after repeated invalid secrets", got)
 	}
 }
 

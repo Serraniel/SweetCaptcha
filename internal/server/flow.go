@@ -149,6 +149,8 @@ func (s *Server) handleChallenge(w http.ResponseWriter, r *http.Request) {
 	velocity, limited := s.rateCheck(ctx, r, site)
 	if limited {
 		s.stats.Add(ctx, site.Name, stats.RateLimit)
+		// The hard limit counts per minute.
+		w.Header().Set("Retry-After", "60")
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate-limited"})
 		return
 	}

@@ -387,7 +387,7 @@ function pass(token: string, ttl: number): void {
 
 function showError(code: string): void {
   send('overlay', { on: false });
-  badge('bad', t.failed, { label: t.retry, run: () => void run(lastAction, lastCData) });
+  badge('bad', code === 'rate-limited' ? t.rateLimited : t.failed, { label: t.retry, run: () => void run(lastAction, lastCData) });
   send('error', { code });
 }
 
@@ -895,6 +895,32 @@ window.addEventListener('message', (ev: MessageEvent<HostMessage>) => {
       break;
   }
 });
+
+// The inline widget grows when its text needs more room than the default
+// height, for long translations or with user text spacing (WCAG 1.4.12), and
+// shrinks back. Only the host page learns the height, which it could measure
+// itself; nothing is sent to the server.
+let lastSize = 0;
+function reportSize(): void {
+  const box = root.firstElementChild as HTMLElement | null;
+  if (!box || box.tagName === 'DIALOG') return;
+  const cs = getComputedStyle(box);
+  const kids = [...box.children] as HTMLElement[];
+  const inner = cs.flexDirection === 'column'
+    ? kids.reduce((sum, c) => sum + c.offsetHeight, 0) + parseFloat(cs.rowGap || '0') * Math.max(0, kids.length - 1)
+    : Math.max(0, ...kids.map((c) => c.offsetHeight));
+  const need = Math.ceil(inner + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth));
+  if (need !== lastSize) {
+    lastSize = need;
+    send('size', { h: need });
+  }
+}
+const sizes = new ResizeObserver(reportSize);
+new MutationObserver(() => {
+  sizes.disconnect();
+  for (const c of root.firstElementChild?.children ?? []) sizes.observe(c);
+  reportSize();
+}).observe(root, { childList: true });
 
 send('title', { title: t.frameTitle });
 send('ready');

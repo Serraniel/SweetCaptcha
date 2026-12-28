@@ -216,6 +216,12 @@ class Widget {
     const m = ev.data as FrameMessage;
     if (!m || m.sc !== 1) return;
     switch (m.type) {
+      case 'size':
+        if (!this.popup && !this.invisible && typeof m.h === 'number' && Number.isFinite(m.h)) {
+          const base = this.opts.size === 'compact' ? 140 : 65;
+          this.frame.style.height = `${Math.min(400, Math.max(base, Math.round(m.h)))}px`;
+        }
+        break;
       case 'title':
         if (m.title) this.frame.title = m.title.slice(0, 80);
         break;
