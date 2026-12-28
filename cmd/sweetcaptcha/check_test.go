@@ -32,12 +32,12 @@ func TestConfigWarnings(t *testing.T) {
 		t.Fatalf("clean configuration warned: %v", w)
 	}
 	w := checkConfig(t, map[string]string{
-		"%SERVER%": "server:\n  demo: true\n",
+		"%SERVER%": "server:\n  demo: true\n  trusted_proxies: [0.0.0.0/0]\n",
 		"%ADMIN%":  "admin:\n  token: short\n",
 		"%POLICY%": "    policy: {shadow: true}\n",
-		"%GATES%":  strings.Replace(gate, "    captcha_url", "    pass_per_minute: 10\n    captcha_url", 1),
+		"%GATES%":  strings.Replace(gate, "    captcha_url", "    pass_per_minute: 10\n    bind_network: false\n    captcha_url", 1),
 	})
-	for _, want := range []string{"server.demo", "admin.token has 5", "trusted_proxies is empty", "shadow mode", "pass_per_minute 10"} {
+	for _, want := range []string{"server.demo", "admin.token has 5", "includes 0.0.0.0/0", "shadow mode", "bind_network is off", "pass_per_minute 10"} {
 		found := false
 		for _, got := range w {
 			found = found || strings.Contains(got, want)
@@ -45,5 +45,9 @@ func TestConfigWarnings(t *testing.T) {
 		if !found {
 			t.Errorf("no warning for %q in %v", want, w)
 		}
+	}
+	w = checkConfig(t, map[string]string{"%POLICY%": "    policy: {score_only: true}\n"})
+	if len(w) != 1 || !strings.Contains(w[0], "score_only") {
+		t.Errorf("score_only: %v", w)
 	}
 }

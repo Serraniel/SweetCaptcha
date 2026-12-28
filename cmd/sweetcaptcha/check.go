@@ -23,10 +23,18 @@ func configWarnings(cfg *config.Config) []string {
 	if t := cfg.Admin.Token; t != "" && len(t) < 24 {
 		w = append(w, fmt.Sprintf("admin.token has %d characters; use at least 24 random ones (sweetcaptcha keygen)", len(t)))
 	}
+	for _, p := range cfg.Server.Proxies {
+		if (p.Addr().Is4() && p.Bits() < 8) || (p.Addr().Is6() && p.Bits() < 16) {
+			w = append(w, fmt.Sprintf("server.trusted_proxies includes %s: every client in it can set X-Forwarded-For and choose the address that rate limits and bindings see; list only your proxies", p))
+		}
+	}
 	if len(cfg.Gates) > 0 && len(cfg.Server.Proxies) == 0 {
 		w = append(w, "gates are configured but server.trusted_proxies is empty: forwarded headers are ignored, so every gate request answers 403")
 	}
 	for _, s := range cfg.Sites {
+		if s.Policy.ScoreOnly {
+			w = append(w, fmt.Sprintf("site %q is score_only: every request gets a token, so your backend must check score itself", s.Name))
+		}
 		if s.Policy.Shadow {
 			w = append(w, fmt.Sprintf("site %q is in shadow mode: it records but does not enforce its policy", s.Name))
 		}
@@ -35,6 +43,9 @@ func configWarnings(cfg *config.Config) []string {
 		}
 	}
 	for _, g := range cfg.Gates {
+		if !g.BindNetworkOn() {
+			w = append(w, fmt.Sprintf("gate %q: bind_network is off, so a copied pass works from any network with the same User-Agent", g.Name))
+		}
 		if g.PassPerMinute > 0 && g.PassPerMinute < 60 {
 			w = append(w, fmt.Sprintf("gate %q: pass_per_minute %d counts images, scripts and styles too, and may check people again while they browse", g.Name, g.PassPerMinute))
 		}

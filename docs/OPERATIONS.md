@@ -14,7 +14,7 @@ Check a configuration before you deploy or reload it:
 docker compose run --rm sweetcaptcha check --config /etc/sweetcaptcha/config.yaml
 ```
 
-`check` validates it exactly as `serve` would and lists settings that are valid but risky: the demo turned on, an admin token shorter than 24 characters, gates without `trusted_proxies`, sites in shadow mode, signed agents that accept signatures without a nonce for long windows, and a `pass_per_minute` below 60. With `--strict`, warnings also fail, for use in CI. `serve` logs the same warnings at startup. In CI, the image can run the check before a deployment:
+`check` validates it exactly as `serve` would and lists settings that are valid but risky: the demo turned on, an admin token shorter than 24 characters, `trusted_proxies` broader than /8 (IPv4) or /16 (IPv6), gates without `trusted_proxies`, gates with `bind_network: false`, sites in shadow mode or `score_only`, signed agents that accept signatures without a nonce for long windows, and a `pass_per_minute` below 60. With `--strict`, warnings also fail, for use in CI. `serve` logs the same warnings at startup. In CI, the image can run the check before a deployment:
 
 ```sh
 docker run --rm -v "$PWD/config.yaml:/etc/sweetcaptcha/config.yaml:ro" \
