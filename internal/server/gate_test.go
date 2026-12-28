@@ -26,7 +26,7 @@ gates:
     captcha_url: https://captcha.example.com
 `
 
-func newGate(t *testing.T) (*Server, *httptest.Server) {
+func newGate(t testing.TB) (*Server, *httptest.Server) {
 	t.Helper()
 	cfg, err := config.Parse([]byte("secret:\n  master_key: " + testKey + "\nserver:\n  trusted_proxies: [10.0.0.0/8]\nsites:\n" + gateSites))
 	if err != nil {
@@ -53,7 +53,7 @@ func proxied(method, target, uri string) *http.Request {
 	return r
 }
 
-func gateToken(t *testing.T, ts *httptest.Server, host, action string) string {
+func gateToken(t testing.TB, ts *httptest.Server, host, action string) string {
 	t.Helper()
 	_, ch := postJSON(t, ts.URL+"/v1/challenge", map[string]string{"sitekey": "sitekey_gated", "hostname": host, "action": action})
 	if ch["c"] == nil {
@@ -72,7 +72,7 @@ func serve(s *Server, r *http.Request) *httptest.ResponseRecorder {
 	return w
 }
 
-func passCookie(t *testing.T, s *Server, ts *httptest.Server) *http.Cookie {
+func passCookie(t testing.TB, s *Server, ts *httptest.Server) *http.Cookie {
 	t.Helper()
 	form := url.Values{"sc-response": {gateToken(t, ts, "blog.example.com", "gate")}, "r": {"/post/1?x=2"}}
 	r := httptest.NewRequest(http.MethodPost, gatePrefix+"/pass", strings.NewReader(form.Encode()))
