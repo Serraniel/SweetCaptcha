@@ -1,0 +1,49 @@
+package main
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/Serraniel/SweetCaptcha/internal/config"
+)
+
+const checkBase = "secret:\n  master_key: %MK%\n%SERVER%%ADMIN%sites:\n  - name: s\n    sitekey: site_key_one\n    secret: s-secret-value-long-enough\n    hostnames: [example.com]\n%POLICY%%GATES%"
+
+func checkConfig(t *testing.T, repl map[string]string) []string {
+	t.Helper()
+	doc := strings.ReplaceAll(checkBase, "%MK%", strings.Repeat("ab", 32))
+	for _, k := range []string{"%SERVER%", "%ADMIN%", "%POLICY%", "%GATES%"} {
+		doc = strings.ReplaceAll(doc, k, repl[k])
+	}
+	cfg, err := config.Parse([]byte(doc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return configWarnings(cfg)
+}
+
+func TestConfigWarnings(t *testing.T) {
+	gate := "gates:\n  - name: g\n    site: s\n    hosts: [example.com]\n    captcha_url: https://captcha.example.com\n"
+	if w := checkConfig(t, map[string]string{
+		"%SERVER%": "server:\n  trusted_proxies: [10.0.0.0/8]\n",
+		"%ADMIN%":  "admin:\n  token: " + strings.Repeat("x", 32) + "\n",
+		"%GATES%":  gate,
+	}); len(w) != 0 {
+		t.Fatalf("clean configuration warned: %v", w)
+	}
+	w := checkConfig(t, map[string]string{
+		"%SERVER%": "server:\n  demo: true\n",
+		"%ADMIN%":  "admin:\n  token: short\n",
+		"%POLICY%": "    policy: {shadow: true}\n",
+		"%GATES%":  strings.Replace(gate, "    captcha_url", "    pass_per_minute: 10\n    captcha_url", 1),
+	})
+	for _, want := range []string{"server.demo", "admin.token has 5", "trusted_proxies is empty", "shadow mode", "pass_per_minute 10"} {
+		found := false
+		for _, got := range w {
+			found = found || strings.Contains(got, want)
+		}
+		if !found {
+			t.Errorf("no warning for %q in %v", want, w)
+		}
+	}
+}

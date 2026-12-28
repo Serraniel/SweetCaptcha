@@ -33,6 +33,8 @@ func main() {
 	switch cmd {
 	case "serve":
 		err = serve(args)
+	case "check":
+		err = check(args)
 	case "keygen":
 		err = keygen()
 	case "token":
@@ -45,7 +47,7 @@ func main() {
 		fmt.Printf("sweetcaptcha %s strict_only=%v\n", edition.Version, edition.StrictOnly)
 	default:
 		if !extraCommand(cmd, args, &err) {
-			err = fmt.Errorf("unknown command %q; expected serve, keygen, token, agent-keys, healthcheck, version%s", cmd, extraCommandNames)
+			err = fmt.Errorf("unknown command %q; expected serve, check, keygen, token, agent-keys, healthcheck, version%s", cmd, extraCommandNames)
 		}
 	}
 	if err != nil {
@@ -64,6 +66,7 @@ func serve(args []string) error {
 	if err != nil {
 		return err
 	}
+	logConfigWarnings(cfg)
 	var st store.Store = store.NewMemory()
 	if cfg.Store.Type == "valkey" {
 		v, err := store.NewValkey(cfg.Store.URL)
