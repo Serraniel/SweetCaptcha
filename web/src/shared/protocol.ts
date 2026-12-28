@@ -16,7 +16,7 @@ export interface HostMessage {
 
 export interface FrameMessage {
   sc: 1;
-  type: 'ready' | 'collect' | 'pow-ready' | 'token' | 'error' | 'overlay';
+  type: 'ready' | 'title' | 'collect' | 'pow-ready' | 'token' | 'error' | 'overlay';
   token?: string;
   ttl?: number;
   code?: string;
@@ -24,4 +24,6 @@ export interface FrameMessage {
   dismissed?: boolean;
   page?: string;
   pageSri?: string;
+  // With 'title': the frame's title in the widget's language.
+  title?: string;
 }

@@ -216,6 +216,9 @@ class Widget {
     const m = ev.data as FrameMessage;
     if (!m || m.sc !== 1) return;
     switch (m.type) {
+      case 'title':
+        if (m.title) this.frame.title = m.title.slice(0, 80);
+        break;
       case 'ready':
         this.ready = true;
         if (!this.deferred || this.pendingStart) this.start();
