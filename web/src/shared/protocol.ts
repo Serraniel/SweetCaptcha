@@ -10,6 +10,8 @@ export interface HostMessage {
   // True when the visitor caused this, by sending the form or through execute().
   // Only then may a task open on its own.
   user?: boolean;
+  // On reset: the token expired, so the visitor is told why the check is back.
+  expired?: boolean;
 }
 
 export interface FrameMessage {
