@@ -8,6 +8,14 @@ Copy `config/sweetcaptcha.example.yaml` (or run `scripts/init-env.sh`). `${VAR}`
 docker compose run --rm sweetcaptcha keygen
 ```
 
+Check a configuration before you deploy or reload it:
+
+```sh
+docker compose run --rm sweetcaptcha check --config /etc/sweetcaptcha/config.yaml
+```
+
+`check` validates it exactly as `serve` would and lists settings that are valid but risky: the demo turned on, an admin token shorter than 24 characters, gates without `trusted_proxies`, sites in shadow mode, signed agents that accept signatures without a nonce for long windows, and a `pass_per_minute` below 60. With `--strict`, warnings also fail, for use in CI. `serve` logs the same warnings at startup.
+
 Set `demo: false` in production. Each site needs its own `sitekey`, `secret` and `hostnames`. `*.example.com` matches subdomains but not the apex. Localhost entries are also allowed over plain HTTP.
 
 | Setting | Default | Notes |
