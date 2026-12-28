@@ -68,3 +68,35 @@ func TestPuzzleExtendIsCapped(t *testing.T) {
 		t.Errorf("forged reference: %v", ext)
 	}
 }
+
+// The worst interleaving: an extension reads the task, the visitor answers, and
+// the extension then writes the task back. The task must still take no second
+// answer, and refuse further extensions, for as long as it could be kept open.
+func TestPuzzleExtendRaceWithAnswer(t *testing.T) {
+	s, ts := newTest(t, stdSite)
+	ch, _ := stdChallenge(t, ts)
+	r := submit(t, ts, ch, nil, browserHeaders...)
+	ref := r["p"].(string)
+	var pr puzzleRef
+	if err := s.puzBox.Open(ref, &pr); err != nil {
+		t.Fatal(err)
+	}
+	stale, _, _ := s.store.Get(t.Context(), "pz:"+pr.ID)
+	right := puzzleFor(t, s, ref)
+	if _, done := postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": right, "trace": humanTrace}); done["status"] != "pass" {
+		t.Fatalf("answer: %v", done)
+	}
+	// The late write of the racing extension.
+	if err := s.store.Set(t.Context(), "pz:"+pr.ID, stale, puzzleTTL); err != nil {
+		t.Fatal(err)
+	}
+	if _, ext := postJSON(t, ts.URL+"/v1/extend", map[string]any{"p": ref}); ext["status"] != "retry" {
+		t.Errorf("answered task extended: %v", ext)
+	}
+	if _, again := postJSON(t, ts.URL+"/v1/answer", map[string]any{"p": ref, "values": right, "trace": humanTrace}); again["status"] != "retry" {
+		t.Errorf("task answered twice: %v", again)
+	}
+	if answeredTTL <= (maxExtensions+1)*puzzleTTL {
+		t.Errorf("answered mark (%v) must outlive a fully extended task", answeredTTL)
+	}
+}

@@ -266,6 +266,11 @@ type puzzleRef struct {
 // puzzleTTL, a task can stay open for about 35 minutes in all.
 const maxExtensions = 6
 
+// answeredTTL is how long a task stays marked as answered ("pa:"). It outlives
+// the longest a task can be kept open, so that an extension racing with an
+// answer can never make the task answerable a second time.
+const answeredTTL = (maxExtensions+1)*puzzleTTL + time.Minute
+
 // minAnswerTime is the least time a person needs to read and answer a task.
 // Faster answers count as wrong, with no reason given.
 const minAnswerTime = 1200 * time.Millisecond
@@ -339,6 +344,13 @@ func (d *standard) extend(w http.ResponseWriter, r *http.Request, s *Server) {
 		writeJSON(w, http.StatusBadRequest, extendResponse{Status: "retry"})
 		return
 	}
+	// An answer may land between the read above and the write below, which then
+	// re-creates the task. The answered mark, which outlives any extension,
+	// still refuses a second answer, and this check refuses further extensions.
+	if _, answered, err := s.store.Get(ctx, "pa:"+ref.ID); err != nil || answered {
+		writeJSON(w, http.StatusBadRequest, extendResponse{Status: "retry"})
+		return
+	}
 	ev, ok := loadEvidence(ctx, s, ref.Session)
 	if !ok {
 		writeJSON(w, http.StatusBadRequest, extendResponse{Status: "retry"})
@@ -395,7 +407,7 @@ func (d *standard) answer(w http.ResponseWriter, r *http.Request, s *Server) {
 		writeJSON(w, http.StatusServiceUnavailable, submitResponse{Status: "retry"})
 		return
 	}
-	first, err := s.store.SetNX(ctx, "pa:"+ref.ID, "1", puzzleTTL+time.Minute)
+	first, err := s.store.SetNX(ctx, "pa:"+ref.ID, "1", answeredTTL)
 	if err != nil || !first {
 		writeJSON(w, http.StatusBadRequest, submitResponse{Status: "retry"})
 		return
@@ -495,7 +507,7 @@ func (d *standard) wait(w http.ResponseWriter, r *http.Request, s *Server) {
 		return
 	}
 	// The puzzle cannot be answered after it has been traded in.
-	first, err := s.store.SetNX(ctx, "pa:"+ref.ID, "1", puzzleTTL+time.Minute)
+	first, err := s.store.SetNX(ctx, "pa:"+ref.ID, "1", answeredTTL)
 	if err != nil || !first {
 		writeJSON(w, http.StatusBadRequest, submitResponse{Status: "retry"})
 		return
