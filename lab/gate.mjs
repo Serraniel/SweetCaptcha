@@ -73,8 +73,9 @@ export function startGate() {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'x-sweetcaptcha-gate': auth.headers['x-sweetcaptcha-gate'] ?? '' });
       res.end(`<!doctype html><title>Protected</title><h1>Protected page</h1><p id="path">${encodeURI(req.url)}</p>`);
     } catch (e) {
+      console.error('gate proxy:', e);
       res.writeHead(502);
-      res.end(String(e));
+      res.end('upstream error');
     }
   });
   return new Promise((resolve) => server.listen(18090, '127.0.0.1', () => resolve(server)));
