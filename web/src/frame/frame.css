@@ -117,4 +117,4 @@ a { color: var(--accent); }
 .motion-note { display: none; }
 @media (prefers-reduced-motion: reduce) { .motion-note { display: block; } }
 .lang { margin: .6rem 0 0; font-size: .85rem; }
-.lang select { font: inherit; margin-inline-start: .3rem; }
+.lang select { font: inherit; margin-inline-start: .3rem; min-height: 24px; }
