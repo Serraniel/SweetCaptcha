@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.7.0...v0.8.0) (2026-12-28)
+
+
+### Features
+
+* optional per-pass request cap for gates ([#194](https://github.com/Serraniel/SweetCaptcha/issues/194)) ([990784d](https://github.com/Serraniel/SweetCaptcha/commit/990784de14297c822bdff5adaf7ad9d7ddba19a3)), refs [#193](https://github.com/Serraniel/SweetCaptcha/issues/193)
+
 ## [0.7.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.6.2...v0.7.0) (2026-12-28)
 
 
