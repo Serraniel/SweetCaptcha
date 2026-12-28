@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.6.0...v0.6.1) (2026-12-28)
+
+
+### Security
+
+* refuse encoded %, # and ? in gate path rules ([#183](https://github.com/Serraniel/SweetCaptcha/issues/183)) ([67ddcfe](https://github.com/Serraniel/SweetCaptcha/commit/67ddcfeac6a54494558c7701134be0797f13f7f2)), refs [#182](https://github.com/Serraniel/SweetCaptcha/issues/182)
+
 ## [0.6.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.5.0...v0.6.0) (2026-12-28)
 
 
