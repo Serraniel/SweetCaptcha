@@ -46,6 +46,8 @@ const (
 	AgentPass = "agent_pass"
 	// AgentLimited counts signed agents refused for going over per_minute.
 	AgentLimited = "agent_limited"
+	// SecretInURL counts siteverify calls with a valid secret in the URL.
+	SecretInURL = "verify_secret_in_url"
 	// GatePassLimited counts requests whose pass went over pass_per_minute.
 	GatePassLimited = "gate_pass_limited"
 )
@@ -58,7 +60,7 @@ func AgentCounter(name string) string { return "agent:" + name }
 func AgentLimitedCounter(name string) string { return "agent_limited:" + name }
 
 // Base lists counters every edition records.
-var Base = []string{Issued, Passed, PowFailed, Replayed, RateLimit, Verified, VerifyFail, Interact, Puzzle, PuzzleOK, PuzzleFail, Wait, Deny, ShadowDiff, BindSkippedFamily, GateChallenge, GatePass, GateAllow, GatePassLimited, AgentPass, AgentLimited}
+var Base = []string{Issued, Passed, PowFailed, Replayed, RateLimit, Verified, VerifyFail, SecretInURL, Interact, Puzzle, PuzzleOK, PuzzleFail, Wait, Deny, ShadowDiff, BindSkippedFamily, GateChallenge, GatePass, GateAllow, GatePassLimited, AgentPass, AgentLimited}
 
 // Recorder writes counters to a store. Failures are logged and never affect a
 // verification decision.

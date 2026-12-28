@@ -192,6 +192,9 @@ func (s *Server) siteverify(f flavor) http.HandlerFunc {
 			s.noteFailure(r, "secret")
 		}
 		if site := s.lookupSecret(p.Secret); site != nil {
+			if r.URL.Query().Has("secret") {
+				s.noteSecretInURL(r, site)
+			}
 			if p.Account != "" && len(p.Account) <= maxAccountKey {
 				out.account = s.countAccount(ctx, site, p.Account)
 			}
@@ -312,4 +315,16 @@ func format(f flavor, o verifyOutcome) map[string]any {
 		out["sweetcaptcha"] = ext
 	}
 	return out
+}
+
+// noteSecretInURL counts a valid secret sent in the query string, where proxy
+// and server access logs keep it. It is accepted, since older reCAPTCHA
+// integrations send it that way, but logged once an hour per site, without
+// the secret, so the operator can move it to the body and rotate it.
+func (s *Server) noteSecretInURL(r *http.Request, site *config.Site) {
+	ctx := r.Context()
+	s.stats.Add(ctx, site.Name, stats.SecretInURL)
+	if first, err := s.store.SetNX(ctx, "warn:url-secret:"+site.SiteKey, "1", time.Hour); err == nil && first {
+		slog.Warn("site secret sent in the siteverify URL, where access logs keep it; send it in the request body and rotate it", "site", site.Name)
+	}
 }

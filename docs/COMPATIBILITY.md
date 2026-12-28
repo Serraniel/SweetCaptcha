@@ -12,7 +12,7 @@ The compatibility layer follows public documentation. It has been tested with th
 | Field | `g-recaptcha-response` | `h-captcha-response`, plus `g-recaptcha-response` | `cf-turnstile-response` | `sc-response` |
 | Global | `grecaptcha` | `hcaptcha` | `turnstile` | `sweetcaptcha` |
 
-Verify endpoints accept form-encoded and JSON bodies. reCAPTCHA's also accepts GET.
+Verify endpoints accept form-encoded and JSON bodies. reCAPTCHA's also accepts GET. Send the secret in the request body: a secret in the URL still works, for older integrations, but proxy and server access logs keep URLs. Each such call is counted as `verify_secret_in_url` on the admin page, and logged once an hour per site, without the secret. If you see it, move the secret to the body and rotate it.
 
 ## Differences that matter
 
