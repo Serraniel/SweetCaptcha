@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.14.0...v0.15.0) (2026-12-28)
+
+
+### Features
+
+* **gate:** explain a form that was refused because the pass expired ([#256](https://github.com/Serraniel/SweetCaptcha/issues/256)) ([fe5e8ae](https://github.com/Serraniel/SweetCaptcha/commit/fe5e8ae7decfec94f2ab66463148a300cee0598b)), refs [#255](https://github.com/Serraniel/SweetCaptcha/issues/255)
+
 ## [0.14.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.13.1...v0.14.0) (2026-12-28)
 
 
