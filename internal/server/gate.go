@@ -268,13 +268,53 @@ func (s *Server) fromProxy(r *http.Request) bool {
 // gateHost returns the protected host the request is about, lower-cased and
 // without a port.
 func (s *Server) gateHost(r *http.Request) string {
-	host := r.Host
-	if s.fromProxy(r) {
-		if fh := r.Header.Get("X-Forwarded-Host"); fh != "" {
-			host = strings.TrimSpace(strings.Split(fh, ",")[0])
-		}
+	host, ok := s.forwardedHost(r)
+	if !ok {
+		return ""
 	}
 	return strings.ToLower(strings.TrimSuffix(stripHostPort(host), "."))
+}
+
+// forwardedHost returns the host the visitor asked for, as the trusted proxy
+// reports it. Entries that disagree, in one line or across repeated lines,
+// make it ambiguous: a client may have sent its own value that the proxy
+// extended rather than replaced. Then ok is false and no gate applies.
+func (s *Server) forwardedHost(r *http.Request) (host string, ok bool) {
+	if !s.fromProxy(r) {
+		return r.Host, true
+	}
+	var seen string
+	for _, line := range r.Header.Values("X-Forwarded-Host") {
+		for _, v := range strings.Split(line, ",") {
+			v = strings.ToLower(strings.TrimSpace(v))
+			switch {
+			case v == "":
+			case seen == "":
+				seen = v
+			case v != seen:
+				return "", false
+			}
+		}
+	}
+	if seen == "" {
+		return r.Host, true
+	}
+	return seen, true
+}
+
+// singleHeader returns a header's value when every line of it agrees. URIs may
+// contain commas, so lines are compared whole.
+func singleHeader(r *http.Request, name string) (string, bool) {
+	vals := r.Header.Values(name)
+	for _, v := range vals[min(1, len(vals)):] {
+		if v != vals[0] {
+			return "", false
+		}
+	}
+	if len(vals) == 0 {
+		return "", true
+	}
+	return vals[0], true
 }
 
 func stripHostPort(host string) string {
@@ -297,8 +337,11 @@ func (s *Server) gateURI(r *http.Request) string {
 	if !s.fromProxy(r) {
 		return "/"
 	}
-	a, b := r.Header.Get("X-Forwarded-Uri"), r.Header.Get("X-Original-URI")
+	a, okA := singleHeader(r, "X-Forwarded-Uri")
+	b, okB := singleHeader(r, "X-Original-URI")
 	switch {
+	case !okA || !okB:
+		return ""
 	case a != "" && b != "" && a != b:
 		return ""
 	case a != "":
@@ -312,7 +355,13 @@ func (s *Server) gateURI(r *http.Request) string {
 func (s *Server) gateMethod(r *http.Request) string {
 	if s.fromProxy(r) {
 		for _, h := range []string{"X-Forwarded-Method", "X-Original-Method"} {
-			if v := r.Header.Get(h); v != "" {
+			v, ok := singleHeader(r, h)
+			if !ok {
+				// Conflicting methods: treat it as a request that cannot be
+				// redirected, which gets a 401.
+				return "CONFLICT"
+			}
+			if v != "" {
 				return strings.ToUpper(v)
 			}
 		}
@@ -323,8 +372,15 @@ func (s *Server) gateMethod(r *http.Request) string {
 // gateSecure reports whether the visitor reached the protected host over HTTPS.
 func (s *Server) gateSecure(r *http.Request) bool {
 	if s.fromProxy(r) {
-		if p := r.Header.Get("X-Forwarded-Proto"); p != "" {
-			return strings.EqualFold(strings.TrimSpace(strings.Split(p, ",")[0]), "https")
+		if lines := r.Header.Values("X-Forwarded-Proto"); len(lines) > 0 {
+			// Any https entry means the Secure cookie. A client that adds one
+			// can only make its own pass harder to keep.
+			for _, v := range strings.Split(strings.Join(lines, ","), ",") {
+				if strings.EqualFold(strings.TrimSpace(v), "https") {
+					return true
+				}
+			}
+			return false
 		}
 	}
 	return r.TLS != nil
@@ -523,11 +579,9 @@ func (s *Server) signedAgent(r *http.Request, scope string, agents []config.Sign
 // requestAuthority is the host and port the client addressed, which a signature
 // covers as @authority.
 func (s *Server) requestAuthority(r *http.Request) string {
-	host := r.Host
-	if s.fromProxy(r) {
-		if fh := r.Header.Get("X-Forwarded-Host"); fh != "" {
-			host = strings.TrimSpace(strings.Split(fh, ",")[0])
-		}
+	host, ok := s.forwardedHost(r)
+	if !ok {
+		return ""
 	}
 	return strings.ToLower(host)
 }

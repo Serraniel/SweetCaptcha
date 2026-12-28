@@ -151,7 +151,7 @@ The site must allow the action `gate` if it restricts actions, and must not be `
 
 What the proxy must do:
 
-- Ask `GET /gate/auth` before each request and send `X-Forwarded-Host`, `X-Forwarded-Uri`, `X-Forwarded-Method`, `X-Forwarded-Proto` and `X-Forwarded-For`, plus the visitor's `Cookie`, `User-Agent` and `Accept` headers. These are believed only from addresses in `trusted_proxies`.
+- Ask `GET /gate/auth` before each request and send `X-Forwarded-Host`, `X-Forwarded-Uri`, `X-Forwarded-Method`, `X-Forwarded-Proto` and `X-Forwarded-For`, plus the visitor's `Cookie`, `User-Agent` and `Accept` headers. These are believed only from addresses in `trusted_proxies`. Have the proxy replace them rather than extend what the client sent, as the examples below do. Repeated `X-Forwarded-For` lines are read together, and the rightmost address that is not a trusted proxy is the client; host, target or method headers whose values disagree are not believed, and the gate refuses or challenges the request.
 - Route `/.sweetcaptcha/` on the protected host to SweetCaptcha, so the pass cookie belongs to that host.
 
 `/gate/auth` answers 200 when the request may pass. Otherwise it answers 302 to the interstitial for page loads, and 401 for scripts, form posts and other requests that cannot follow a redirect to an HTML page. With `?status=401` it always answers 401, which nginx needs. Every answer carries `X-SweetCaptcha-Gate` (`allow; reason=...`, `challenge` or `deny; reason=...`) for your logs. A host that no gate covers gets 403, so a proxy misconfiguration fails closed.
