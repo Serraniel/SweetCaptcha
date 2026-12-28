@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/Serraniel/SweetCaptcha/compare/v0.6.1...v0.6.2) (2026-12-28)
+
+
+### Security
+
+* read every forwarded header line, and refuse conflicting ones ([#186](https://github.com/Serraniel/SweetCaptcha/issues/186)) ([f798443](https://github.com/Serraniel/SweetCaptcha/commit/f79844396604da020a537ca9dbc60c36e2833ad7)), refs [#185](https://github.com/Serraniel/SweetCaptcha/issues/185)
+
 ## [0.6.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.6.0...v0.6.1) (2026-12-28)
 
 
