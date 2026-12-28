@@ -53,6 +53,10 @@ func TestConfigWarnings(t *testing.T) {
 	if w = checkConfig(t, map[string]string{"%POLICY%": "    wait_fallback: false\n    support_url: https://example.com/help\n"}); len(w) != 0 {
 		t.Errorf("wait_fallback off with support_url: %v", w)
 	}
+	broad := config.Site{Name: "s", Hostnames: []string{"*.com", "*", "shop*.example.com", "*.example.com", "*.localhost", "example.com"}}
+	if got := hostnameWarnings(broad); len(got) != 3 || !strings.Contains(got[0], "every site under .com") || !strings.Contains(got[1], "never matches") || !strings.Contains(got[2], "never matches") {
+		t.Errorf("hostnames: %v", got)
+	}
 	for _, mode := range []string{"pass", "fail"} {
 		w = checkConfig(t, map[string]string{"%POLICY%": "    test_mode: " + mode + "\n"})
 		if len(w) != 1 || !strings.Contains(w[0], "test_mode: "+mode) {
