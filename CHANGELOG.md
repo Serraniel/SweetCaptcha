@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.12.0...v0.13.0) (2026-12-28)
+
+
+### Features
+
+* **widget:** say why the checkbox came back after a token expired ([#247](https://github.com/Serraniel/SweetCaptcha/issues/247)) ([7f222b7](https://github.com/Serraniel/SweetCaptcha/commit/7f222b739f4bc352b3e0c36c8fb2f3e72fc47529)), refs [#246](https://github.com/Serraniel/SweetCaptcha/issues/246)
+
 ## [0.12.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.11.1...v0.12.0) (2026-12-28)
 
 
