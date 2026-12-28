@@ -165,6 +165,9 @@ class Widget {
       f.style.height = '140px';
     } else {
       f.style.width = this.opts.size === 'flexible' ? '100%' : '300px';
+      // Narrower containers, such as a phone at 400% zoom, get a narrower
+      // widget instead of one that sticks out and scrolls sideways.
+      f.style.maxWidth = '100%';
       f.style.height = '65px';
     }
     return f;

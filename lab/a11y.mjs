@@ -217,6 +217,19 @@ async function run() {
     });
     return { result: inView ? 'fits' : 'submit-out-of-view', reasons: [] };
   }));
+  // Reflow (WCAG 1.4.10): at 320 CSS pixels wide, the width of 400% zoom on a
+  // 1280-pixel screen, nothing may need scrolling sideways.
+  const sideways = (target) => target.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+  for (const family of FAMILIES) {
+    await scenario(`Reflow at 320 px: ${family} task fits the width`, 'Accessibility', 'reflows', () => withContext({ viewport: { width: 320, height: 480 } }, async (page) => {
+      const frame = await openTaskByKeyboard(page, family);
+      const box = await page.locator('iframe').boundingBox();
+      if (box.x < 0 || box.x + box.width > 320 + 1) return { result: 'outside-width', reasons: [JSON.stringify(box)] };
+      if (await sideways(page)) return { result: 'page-scrolls-sideways', reasons: [] };
+      if (await sideways(frame)) return { result: 'frame-scrolls-sideways', reasons: [] };
+      return { result: 'reflows', reasons: [] };
+    }));
+  }
   // The gate's page, with the widget held back so the page stays as a visitor
   // first sees it. The widget's own screens are scanned above.
   const gate = await startGate();
@@ -266,8 +279,21 @@ async function run() {
         return violations.length ? { result: 'axe', reasons: violations } : { result: 'clean', reasons: [] };
       }));
     }
+    for (const hl of ['en', 'ar']) {
+      await scenario(`Reflow at 320 px: gate page (${hl}) fits the width`, 'Accessibility', 'reflows', () => withContext({ viewport: { width: 320, height: 480 } }, async (page) => {
+        await page.route('**/v1/api.js*', (route) => route.abort());
+        await page.goto(`${GATE}/.sweetcaptcha/gate?r=/docs&hl=${hl}`);
+        return (await sideways(page)) ? { result: 'page-scrolls-sideways', reasons: [] } : { result: 'reflows', reasons: [] };
+      }));
+    }
   } finally {
     gate.close();
+  }
+  for (const hl of ['en', 'ar']) {
+    await scenario(`Reflow at 320 px: help page (${hl}) fits the width`, 'Accessibility', 'reflows', () => withContext({ viewport: { width: 320, height: 480 } }, async (page) => {
+      await page.goto(`${BASE}/v1/help?k=lab_standard&l=${hl}`);
+      return (await sideways(page)) ? { result: 'page-scrolls-sideways', reasons: [] } : { result: 'reflows', reasons: [] };
+    }));
   }
   for (const hl of ['en', 'de', 'ar']) {
     await scenario(`Help page (${hl}): no serious axe findings`, 'Accessibility', 'clean', () => withContext({}, async (page) => {
