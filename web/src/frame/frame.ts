@@ -5,6 +5,7 @@ import './frame.css';
 import type { PowParams } from '../shared/pow.ts';
 import type { HostMessage } from '../shared/protocol.ts';
 import { languageNames, rtl, strings } from './i18n.ts';
+import { scriptURL } from '../shared/trusted.ts';
 
 const q = new URLSearchParams(location.search);
 const siteKey = q.get('k') ?? '';
@@ -249,7 +250,7 @@ function solve(p: PowParams, onProgress?: (v: number) => void, count = WORKERS):
     for (let k = 0; k < Math.min(count, p.count); k++) {
       const indices: number[] = [];
       for (let i = k; i < p.count; i += count) indices.push(i);
-      const w = new Worker(workerUrl);
+      const w = new Worker(scriptURL(workerUrl, document.location.origin));
       workers.push(w);
       w.onerror = fail;
       w.onmessage = (ev: MessageEvent<{ index?: number; nonce?: number; done?: boolean; error?: string }>) => {
@@ -283,7 +284,12 @@ async function submitWork(body: Record<string, unknown>, onHold?: (ms: number) =
 function loadScript(src: string, integrity: string): Promise<void> {
   return new Promise((res) => {
     const s = document.createElement('script');
-    s.src = src;
+    try {
+      s.src = scriptURL(src, document.location.origin);
+    } catch {
+      res();
+      return;
+    }
     s.integrity = integrity;
     s.onload = () => res();
     s.onerror = () => res();

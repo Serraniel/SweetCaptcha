@@ -4,6 +4,7 @@
 // page collector. In strict mode that never happens, and the strict-only image
 // does not contain that file.
 import type { FrameMessage, HostMessage } from '../shared/protocol.ts';
+import { scriptURL } from '../shared/trusted.ts';
 
 type Fn = (...args: any[]) => void;
 
@@ -75,36 +76,11 @@ declare global {
 
 let collectorLoad: Promise<void> | null = null;
 
-interface ScriptURLPolicy { createScriptURL(url: string): string }
-let scriptPolicy: ScriptURLPolicy | null | undefined;
-
-// A page that enforces Trusted Types refuses a plain string as a script URL.
-// The loader then asks for its own policy, named "sweetcaptcha", which accepts
-// only scripts from the captcha origin. A page that also limits policy names
-// must list it in its CSP (trusted-types sweetcaptcha).
-function scriptURL(url: string): string {
-  const tt = (window as unknown as { trustedTypes?: { createPolicy(name: string, rules: ScriptURLPolicy): ScriptURLPolicy } }).trustedTypes;
-  if (!tt) return url;
-  if (scriptPolicy === undefined) {
-    try {
-      scriptPolicy = tt.createPolicy('sweetcaptcha', {
-        createScriptURL: (u) => {
-          if (new URL(u).origin !== origin) throw new TypeError('sweetcaptcha: script from another origin');
-          return u;
-        },
-      });
-    } catch {
-      scriptPolicy = null;
-    }
-  }
-  return scriptPolicy ? scriptPolicy.createScriptURL(url) : url;
-}
-
 function loadCollector(src: string, integrity: string): Promise<void> {
   collectorLoad ??= new Promise((res) => {
     const el = document.createElement('script');
     try {
-      el.src = scriptURL(src);
+      el.src = scriptURL(src, origin);
     } catch {
       res(); // Refused by the page's policy; the server treats missing evidence on its own terms.
       return;
