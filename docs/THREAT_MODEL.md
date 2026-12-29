@@ -107,6 +107,7 @@ Proposals 2 to 5 are implemented (issues #26, #27, #28 and #29). Proposal 1 is a
 | Pretend to be a search engine | Forward-confirmed reverse DNS against the crawler's own domains | None known for the listed crawlers. |
 | Replay a signed agent's request | Signatures expire within 24 hours; signatures with a nonce are accepted once; `require_nonce` refuses signatures without one, and `max_age` shortens the window | Without `require_nonce`, a captured signature without a nonce works until it expires. |
 | Use the form-refused page to redirect elsewhere | The page returns only to a path taken from a same-host `Referer`, through the same check as every return path | None known. |
+| Get through a gate left in `report_only` | Nothing: report-only lets every request through by design. `sweetcaptcha check` warns, and the admin page marks the gate as not enforcing | An operator who ignores both stays unprotected. |
 | Bypass the proxy | Only the proxy's own configuration | A site reachable without the proxy is not protected. |
 
 ## What an operator should do
