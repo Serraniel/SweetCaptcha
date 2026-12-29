@@ -32,6 +32,9 @@ func TestInlineStylesMatchTheirCSPHash(t *testing.T) {
 	for name, r := range pages {
 		w := serve(s, r)
 		csp := w.Header().Get("Content-Security-Policy")
+		if !strings.Contains(csp, "require-trusted-types-for 'script'") {
+			t.Errorf("%s: CSP does not enforce Trusted Types: %s", name, csp)
+		}
 		if strings.Contains(csp, "unsafe-inline") {
 			t.Errorf("%s: CSP allows unsafe-inline: %s", name, csp)
 		}
