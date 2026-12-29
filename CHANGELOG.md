@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.2](https://github.com/Serraniel/SweetCaptcha/compare/v0.24.1...v0.24.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **loader:** work on sites that enforce Trusted Types ([#305](https://github.com/Serraniel/SweetCaptcha/issues/305)) ([5221b87](https://github.com/Serraniel/SweetCaptcha/commit/5221b876c499ce9bee301c47553006a6a308be10)), refs [#304](https://github.com/Serraniel/SweetCaptcha/issues/304)
+
 ## [0.24.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.24.0...v0.24.1) (2026-12-29)
 
 
