@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.23.0...v0.23.1) (2026-12-29)
+
+
+### Documentation
+
+* report-only gates in the checklist and threat model ([#294](https://github.com/Serraniel/SweetCaptcha/issues/294)) ([22447c9](https://github.com/Serraniel/SweetCaptcha/commit/22447c9b921d2c590ebf5694989aa70353c093ba)), refs [#293](https://github.com/Serraniel/SweetCaptcha/issues/293)
+
 ## [0.23.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.22.0...v0.23.0) (2026-12-28)
 
 
