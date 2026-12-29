@@ -12,6 +12,7 @@ import { CHROME_UA, buildAndStart, executablePath, out, results, root, scenario,
 const IMAGES = {
   nginx: 'nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de',
   caddy: 'caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d',
+  traefik: 'traefik:v3.6@sha256:31267173a15b4944e797a76ffd9c419707c8d8b32fe5b610f80cd0cfa05f372d',
 };
 const APP = 'http://127.0.0.1:18097';
 const dir = join(out, 'proxies');
@@ -43,6 +44,16 @@ const proxies = {
         .replaceAll('sweetcaptcha:8080', '127.0.0.1:18080').replace('app:80', APP.replace('http://', ''));
       writeFileSync(join(dir, 'Caddyfile'), caddyfile);
       return ['-v', `${join(dir, 'Caddyfile')}:/etc/caddy/Caddyfile:ro`, IMAGES.caddy];
+    },
+  },
+  traefik: {
+    site: 'http://localhost:18099',
+    start() {
+      const dynamic = docBlock('Traefik', 'yaml').replaceAll('blog.example.com', 'localhost')
+        .replaceAll('http://sweetcaptcha:8080', 'http://127.0.0.1:18080').replace('http://app:80', APP);
+      writeFileSync(join(dir, 'traefik.yml'), dynamic);
+      return ['-v', `${join(dir, 'traefik.yml')}:/etc/traefik/dynamic.yml:ro`, IMAGES.traefik,
+        '--entrypoints.web.address=127.0.0.1:18099', '--providers.file.filename=/etc/traefik/dynamic.yml'];
     },
   },
 };

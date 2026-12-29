@@ -114,13 +114,33 @@ blog.example.com {
 
 ### Traefik
 
-Labels on the protected service:
+A dynamic configuration (file provider). CI runs it too, with only the addresses changed.
 
 ```yaml
-- traefik.http.middlewares.sc-gate.forwardauth.address=http://sweetcaptcha:8080/gate/auth
-- traefik.http.routers.blog.middlewares=sc-gate
-# and a router for Host(`blog.example.com`) && PathPrefix(`/.sweetcaptcha/`) to SweetCaptcha
+http:
+  routers:
+    blog:
+      rule: Host(`blog.example.com`)
+      middlewares: [sc-gate]
+      service: app
+    # The longer rule wins, so the check's own pages skip the gate.
+    blog-gate:
+      rule: Host(`blog.example.com`) && PathPrefix(`/.sweetcaptcha/`)
+      service: sweetcaptcha
+  middlewares:
+    sc-gate:
+      forwardAuth:
+        address: http://sweetcaptcha:8080/gate/auth
+  services:
+    app:
+      loadBalancer:
+        servers: [{url: "http://app:80"}]
+    sweetcaptcha:
+      loadBalancer:
+        servers: [{url: "http://sweetcaptcha:8080"}]
 ```
+
+With Docker labels, the same middleware is `traefik.http.middlewares.sc-gate.forwardauth.address=http://sweetcaptcha:8080/gate/auth` on SweetCaptcha, and the protected router adds `traefik.http.routers.blog.middlewares=sc-gate`.
 
 ## 3. Let machines through
 
