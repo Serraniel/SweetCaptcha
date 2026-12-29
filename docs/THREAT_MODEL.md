@@ -73,6 +73,9 @@ Each row gives the route, what defends against it today, and what is left.
 | Make puzzle generation expensive | A puzzle costs about 20-50 ms and is only reached after proof of work | A distributed attacker who pays the work can still add server load. |
 | Brute-force the admin token | Constant-time comparison; failures throttled per address | None known |
 | Inject script into the admin page | Values are rendered as text; the page's CSP allows only its own script and style, by hash, and enforces Trusted Types | None known |
+| Inject script or style into the widget, gate or help page | Each page's CSP allows only its own scripts and style and enforces Trusted Types; the widget frame loads scripts and workers only from its own origin | None known |
+| Frame or open a SweetCaptcha page to trick or watch visitors | `frame-ancestors` lets the widget frame only into the site's hostnames, and other pages into nothing; `Cross-Origin-Opener-Policy: same-origin` cuts window handles to other sites | None known |
+| Downgrade a visitor to plain http | HSTS on TLS the service terminates; `check` warns about a gate whose `captcha_url` is http | Behind a proxy, the proxy must send HSTS |
 | Brute-force site secrets at siteverify | Constant-time comparison; secrets are at least 16 characters; invalid secrets throttled per address | None known |
 | Forge `X-Forwarded-For` | Believed only from configured trusted proxies; all header lines are read, so a proxy that appends its own line still wins; conflicting host, target or method headers are not believed | Misconfigured `trusted_proxies` |
 | Read raw signals from storage | Raw signals are never stored | None known |
