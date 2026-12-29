@@ -22,6 +22,8 @@ sites:
     mode: standard
     hostnames: [localhost]
     limits: {soft_per_minute: 100000, hard_per_minute: 1000000, network_memory: false}
+    # So the help page and the widget's error states show "Contact the site".
+    support_url: https://support.example/help
   # Scores like lab-standard but always issues a token, carrying the rules that
   # fired, so the lab can see why a profile would get a step.
   - name: lab-shadow
