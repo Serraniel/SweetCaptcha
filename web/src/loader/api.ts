@@ -356,7 +356,9 @@ class Widget {
   private setOverlay(on: boolean): void {
     if (on && !this.popup) {
       this.popup = true;
-      this.saved = this.frame.getAttribute('style') ?? '';
+      // Through the CSSOM, not the style attribute: a host page whose CSP does
+      // not allow inline styles blocks setAttribute('style', ...).
+      this.saved = this.frame.style.cssText;
       const r = this.frame.getBoundingClientRect();
       // Keep the widget's space, so the page does not shift while the popup is open.
       this.host.style.minWidth = `${r.width}px`;
@@ -377,7 +379,7 @@ class Widget {
       window.removeEventListener('resize', this.place);
       window.removeEventListener('scroll', this.place, true);
       document.removeEventListener('click', this.onOutside, true);
-      this.frame.setAttribute('style', this.saved);
+      this.frame.style.cssText = this.saved;
       this.host.style.minWidth = '';
       this.host.style.minHeight = '';
       if (this.invisible) {
