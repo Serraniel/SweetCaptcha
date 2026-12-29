@@ -2,8 +2,9 @@
 // plus reduced motion, forced colours, 200% zoom and an axe-core scan of each
 // screen. These are automated checks only. They do not replace tests with
 // people who use assistive technology, which the README lists as open.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { GATE, startGate } from './gate.mjs';
@@ -26,6 +27,24 @@ async function withContext(opts, fn) {
 }
 
 // Serious and critical axe-core findings in a page or frame.
+// A browser whose default font size the user has raised, as Chromium's
+// settings allow; zoom is tested separately. Text sized in rem follows it.
+async function withLargeFont(px, fn) {
+  const dir = mkdtempSync(join(tmpdir(), 'sc-font-'));
+  mkdirSync(join(dir, 'Default'));
+  writeFileSync(join(dir, 'Default', 'Preferences'), JSON.stringify({ webkit: { webprefs: { default_font_size: px } } }));
+  const probe = await chromium.launch({ headless: true, executablePath, channel: executablePath ? undefined : 'chromium' });
+  const major = probe.version().split('.')[0];
+  await probe.close();
+  const ctx = await chromium.launchPersistentContext(dir, { headless: true, executablePath, channel: executablePath ? undefined : 'chromium', bypassCSP: true, userAgent: CHROME_UA(major), args: ['--disable-blink-features=AutomationControlled'] });
+  try {
+    return await fn(ctx.pages()[0] ?? await ctx.newPage());
+  } finally {
+    await ctx.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 // WCAG AAA contrast (7:1), for people who ask the system for more contrast.
 async function enhancedContrast(target) {
   await target.addScriptTag({ content: axeSource });
@@ -347,6 +366,24 @@ async function run() {
     const cut = await clipped(frame);
     if (content > height + 1) cut.push(`frame content ${content}px in a ${Math.round(height)}px frame`);
     return cut.length ? { result: 'clipped', reasons: cut } : { result: 'fits', reasons: [] };
+  }));
+  await scenario('Larger default font (24 px): widget and help text grow, and the widget still fits', 'Accessibility', 'fits', () => withLargeFont(24, async (page) => {
+    await page.goto(`${BASE}/demo/?k=${key('line-trace')}`);
+    await page.waitForFunction(() => document.querySelector('iframe'));
+    const frame = widgetFrame(page);
+    await frame.locator('button.check, .brand').first().waitFor({ timeout: 15000 });
+    await page.waitForTimeout(300);
+    const reasons = [];
+    const size = await frame.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
+    if (size < 20) reasons.push(`widget text ${size}px`);
+    const height = (await page.locator('iframe').boundingBox()).height;
+    const content = await frame.evaluate(() => document.documentElement.scrollHeight);
+    reasons.push(...await clipped(frame));
+    if (content > height + 1) reasons.push(`frame content ${content}px in a ${Math.round(height)}px frame`);
+    await page.goto(`${BASE}/v1/help?k=lab_standard&l=en`);
+    const help = await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
+    if (help < 22) reasons.push(`help text ${help}px`);
+    return reasons.length ? { result: 'not-scaled-or-clipped', reasons } : { result: 'fits', reasons: [] };
   }));
   // A network over the hard limit is told to wait, and the longer message must
   // still fit the widget, with text spacing too.
