@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.28.0...v0.29.0) (2026-12-29)
+
+
+### Features
+
+* **security:** send HSTS on natively terminated TLS ([#324](https://github.com/Serraniel/SweetCaptcha/issues/324)) ([556a467](https://github.com/Serraniel/SweetCaptcha/commit/556a467c089867f048bb13f748e3d364a50c4fd4)), refs [#323](https://github.com/Serraniel/SweetCaptcha/issues/323)
+
 ## [0.28.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.27.0...v0.28.0) (2026-12-29)
 
 
