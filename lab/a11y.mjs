@@ -542,6 +542,17 @@ async function run() {
     const missing = await focusRing(frame, page, 20);
     return missing.length ? { result: 'invisible-focus', reasons: missing } : { result: 'visible', reasons: [] };
   }));
+  await scenario('Help page in forced colours: controls keep visible edges, no serious axe findings', 'Accessibility', 'visible', () => withContext({ forcedColors: 'active' }, async (page) => {
+    await page.goto(`${BASE}/v1/help?k=lab_standard&l=en`);
+    const invisible = await page.evaluate(() => [...document.querySelectorAll('button, select, a')].filter((e) => {
+      const s = getComputedStyle(e);
+      if (e.tagName === 'A') return s.textDecorationLine === 'none' && !(parseFloat(s.borderBottomWidth) > 0);
+      return !(parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none') && !(parseFloat(s.outlineWidth) > 0 && s.outlineStyle !== 'none');
+    }).map((e) => e.tagName + ':' + e.textContent.trim().slice(0, 20)));
+    if (invisible.length) return { result: 'edgeless-controls', reasons: invisible };
+    const violations = await axe(page);
+    return violations.length ? { result: 'axe', reasons: violations } : { result: 'visible', reasons: [] };
+  }));
   await scenario('Help page in dark mode: no serious axe findings', 'Accessibility', 'clean', () => withContext({ colorScheme: 'dark' }, async (page) => {
     await page.goto(`${BASE}/v1/help?k=lab_standard&l=en`);
     const violations = await axe(page);
