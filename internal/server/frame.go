@@ -25,7 +25,8 @@ func frameCSP(site *config.Site) string {
 		ancestors = append(ancestors, "https://"+h)
 	}
 	return "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'self'; " +
-		"worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors " + strings.Join(ancestors, " ")
+		"worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; " +
+		"require-trusted-types-for 'script'; trusted-types sweetcaptcha; frame-ancestors " + strings.Join(ancestors, " ")
 }
 
 func (s *Server) handleFrame(w http.ResponseWriter, r *http.Request) {

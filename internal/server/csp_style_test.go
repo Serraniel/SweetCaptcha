@@ -47,3 +47,13 @@ func TestInlineStylesMatchTheirCSPHash(t *testing.T) {
 		}
 	}
 }
+
+// The widget frame enforces Trusted Types and allows only its own policy.
+func TestFrameEnforcesTrustedTypes(t *testing.T) {
+	s, _ := newGate(t)
+	for key, csp := range s.frameCSP {
+		if !strings.Contains(csp, "require-trusted-types-for 'script'; trusted-types sweetcaptcha;") {
+			t.Errorf("%s: %s", key, csp)
+		}
+	}
+}

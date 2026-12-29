@@ -2,6 +2,7 @@
 // and automation markers, not identity: values are reduced to booleans, classes
 // and keyed hashes. See docs/SIGNALS.md for the full register.
 import { keyedHash } from '../shared/sha256.ts';
+import { scriptURL } from '../shared/trusted.ts';
 import { scanArtefacts } from './artefacts.ts';
 
 declare global {
@@ -111,7 +112,7 @@ function workerHashes(nonce: string, url: string): Promise<Record<string, string
   return new Promise((res) => {
     let w: Worker;
     try {
-      w = new Worker(url);
+      w = new Worker(scriptURL(url, document.location.origin));
     } catch {
       res(null);
       return;
