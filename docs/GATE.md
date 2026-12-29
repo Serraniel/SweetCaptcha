@@ -96,6 +96,8 @@ Never skip the check for a location that proxies to your application. The applic
 
 ### Caddy
 
+CI runs this block too, with only the addresses changed.
+
 ```caddyfile
 blog.example.com {
   handle /.sweetcaptcha/* {
