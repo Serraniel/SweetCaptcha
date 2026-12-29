@@ -32,6 +32,9 @@ func TestInlineStylesMatchTheirCSPHash(t *testing.T) {
 	for name, r := range pages {
 		w := serve(s, r)
 		csp := w.Header().Get("Content-Security-Policy")
+		if got := w.Header().Get("Cross-Origin-Opener-Policy"); got != "same-origin" {
+			t.Errorf("%s: Cross-Origin-Opener-Policy %q", name, got)
+		}
 		if !strings.Contains(csp, "require-trusted-types-for 'script'") {
 			t.Errorf("%s: CSP does not enforce Trusted Types: %s", name, csp)
 		}
