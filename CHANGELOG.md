@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.25.0...v0.26.0) (2026-12-29)
+
+
+### Features
+
+* **security:** send Cross-Origin-Opener-Policy: same-origin ([#313](https://github.com/Serraniel/SweetCaptcha/issues/313)) ([f26ac8a](https://github.com/Serraniel/SweetCaptcha/commit/f26ac8adb7f9f76dd69893e16fdfccba7c291859)), refs [#312](https://github.com/Serraniel/SweetCaptcha/issues/312)
+
 ## [0.25.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.24.2...v0.25.0) (2026-12-29)
 
 
