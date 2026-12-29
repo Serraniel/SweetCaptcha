@@ -6,6 +6,7 @@
 // says nothing about false positives on people. That needs testing on real devices.
 import { createHash, createPrivateKey, generateKeyPairSync, randomUUID, sign as cryptoSign } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
+import http from 'node:http';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { AGENT_KEY, GATE, MONITOR_TOKEN, startGate } from './gate.mjs';
@@ -272,6 +273,48 @@ async function run() {
       const r = await outcome(page, 'lab_standard');
       return r.via === 'checkbox' ? { ...r, result: 'checkbox-pass' } : r;
     }));
+  // An integrating site on another origin, with the strict CSP the README
+  // recommends (script-src and frame-src for the captcha host, Trusted Types),
+  // must work without a single CSP report, standard-mode collector included.
+  await scenario('Integrating site on another origin, strict CSP and Trusted Types: humanised visitor passes', 'Integration', ['pass', 'checkbox-pass'], async () => {
+    const csp = `default-src 'none'; script-src ${BASE}; frame-src ${BASE}; require-trusted-types-for 'script'; trusted-types sweetcaptcha; base-uri 'none'; form-action 'self'`;
+    const host = http.createServer((req, res) => {
+      let body = '';
+      req.on('data', (c) => { body += c; });
+      req.on('end', () => {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp });
+        if (req.method === 'POST') {
+          const token = new URLSearchParams(body).get('sc-response') ?? '';
+          res.end(`<!doctype html><title>Sent</title><pre id="token">${encodeURIComponent(token)}</pre>`);
+          return;
+        }
+        res.end(`<!doctype html><title>Shop</title><form method="post"><label>Name <input id="name" name="name"></label>
+<div class="sweetcaptcha" data-sitekey="lab_standard"></div><button id="send">Send</button></form>
+<script src="${BASE}/v1/api.js" async defer></script>`);
+      });
+    });
+    await new Promise((r) => host.listen(18095, '127.0.0.1', r));
+    try {
+      return await withBrowser({ args: ['--disable-blink-features=AutomationControlled'] }, async (b) => {
+        const ctx = await b.newContext({ userAgent: ua });
+        const page = await ctx.newPage();
+        const reports = [];
+        page.on('console', (m) => { if (/Content Security Policy|Trusted|Refused/i.test(m.text())) reports.push(m.text().slice(0, 160)); });
+        page.on('pageerror', (e) => reports.push(String(e).slice(0, 160)));
+        await page.goto('http://localhost:18095/checkout');
+        await page.waitForFunction(() => document.querySelector('iframe'));
+        await humanStyleForm(page);
+        const sent = await page.locator('#token').textContent({ timeout: 45000 }).catch(() => null);
+        if (reports.length) return { result: 'csp-reports', reasons: reports };
+        if (sent === null) return { ...(await outcome(page, 'lab_standard', 2000)), reasons: ['form not sent'] };
+        const v = await verify(decodeURIComponent(sent), 'lab_standard');
+        if (!v.success) return { result: 'rejected', reasons: v['error-codes'] ?? [] };
+        return { result: v.via === 'checkbox' ? 'checkbox-pass' : 'pass', score: v.score, reasons: v.reasons ?? [] };
+      });
+    } finally {
+      host.close();
+    }
+  });
   await scenario('Agent waits, then clicks the checkbox directly', 'Default agent', 'puzzle', () => withBrowser(
     { args: ['--disable-blink-features=AutomationControlled'] }, async (b) => {
       const ctx = await b.newContext({ userAgent: ua });
