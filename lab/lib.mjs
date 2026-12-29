@@ -23,7 +23,7 @@ export const secrets = {
   lab_netmem: 'lab-netmem-secret-value',
 };
 
-export function buildAndStart() {
+export function buildAndStart(config = 'lab/config.yaml') {
   // A server left running from an earlier run would answer instead of the one
   // built here, and the lab would test stale code.
   const busy = spawnSync('curl', ['-s', '-o', '/dev/null', '--max-time', '1', `${BASE}/healthz`]);
@@ -36,7 +36,7 @@ export function buildAndStart() {
   }
   const b = spawnSync('go', ['build', '-o', join(out, 'sweetcaptcha'), './cmd/sweetcaptcha'], { cwd: root, stdio: 'inherit' });
   if (b.status !== 0) throw new Error('go build failed');
-  const proc = spawn(join(out, 'sweetcaptcha'), ['serve', '--config', 'lab/config.yaml'], { cwd: root, stdio: 'ignore' });
+  const proc = spawn(join(out, 'sweetcaptcha'), ['serve', '--config', config], { cwd: root, stdio: 'ignore' });
   return proc;
 }
 
