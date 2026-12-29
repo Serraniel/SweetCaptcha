@@ -32,9 +32,10 @@ var demoStyleSrc = styleHash(demoCSS)
 // demoCSP is what a site embedding the widget needs, plus the page's own
 // style: the loader and its scripts come from the captcha origin ('self'
 // here) and the widget is a frame from it. It needs no inline script or
-// style, and no connections of its own.
+// style, and no connections of its own. Under Trusted Types it uses its own
+// policy, named sweetcaptcha.
 var demoCSP = "default-src 'none'; script-src 'self'; frame-src 'self'; style-src " + demoStyleSrc +
-	"; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+	"; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types sweetcaptcha"
 
 var (
 	demoPage   = template.Must(template.New("demo").Parse(demoPageSource))
