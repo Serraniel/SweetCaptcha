@@ -393,7 +393,7 @@ func (s *Server) handleHelp(w http.ResponseWriter, r *http.Request) {
 	b.WriteString(`</main>`)
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src "+demoStyleSrc+"; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 	h.Set("X-Robots-Tag", "noindex, nofollow")
 	h.Set("Cache-Control", "public, max-age=3600")
 	h.Set("Vary", "Accept-Language")
