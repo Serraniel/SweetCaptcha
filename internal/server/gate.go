@@ -823,7 +823,7 @@ func (s *Server) renderGate(w http.ResponseWriter, r *http.Request, g *config.Ga
 	h.Set("Cache-Control", "no-store")
 	h.Set("X-Robots-Tag", "noindex, nofollow")
 	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self' "+g.CaptchaURL+"; frame-src "+g.CaptchaURL+
-		"; connect-src "+g.CaptchaURL+"; img-src 'self' data:; style-src "+demoStyleSrc+"; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+		"; connect-src "+g.CaptchaURL+"; img-src 'self' data:; style-src "+demoStyleSrc+"; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types sweetcaptcha")
 	w.WriteHeader(status)
 	err := gatePage.Execute(w, map[string]any{
 		"Lang": lang, "RTL": rtlLanguages[lang], "Title": t.title, "Intro": t.intro, "NoScript": t.noscript, "Continue": t.cont,

@@ -33,8 +33,12 @@ var adminCSP = func() string {
 	}
 	return "default-src 'none'; script-src 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) +
 		"'; style-src " + styleHash(string(adminHTML[sStart+len("<style>"):sEnd])) +
-		"; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		"; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" + noTrustedTypes
 }()
+
+// noTrustedTypes makes a page refuse every DOM sink that takes a string
+// (innerHTML, script URLs), for pages whose scripts need none.
+const noTrustedTypes = "; require-trusted-types-for 'script'; trusted-types 'none'"
 
 // styleHash is the CSP source that allows exactly one inline style element
 // with the given content, in place of 'unsafe-inline'.
