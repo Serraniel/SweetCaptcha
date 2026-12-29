@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.24.0...v0.24.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **loader:** keep working on sites with a strict CSP ([#302](https://github.com/Serraniel/SweetCaptcha/issues/302)) ([aa3ca9e](https://github.com/Serraniel/SweetCaptcha/commit/aa3ca9e4f4250d26656578b12730adad446f1ae4)), refs [#301](https://github.com/Serraniel/SweetCaptcha/issues/301)
+
 ## [0.24.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.23.1...v0.24.0) (2026-12-29)
 
 
