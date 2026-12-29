@@ -15,6 +15,14 @@
   --ok: #4cc28a; --bad: #ef7a7a; --accent-fg: #101319;
   color-scheme: dark;
 }
+/* People who ask for more contrast get text and edges at 7:1 or more. */
+@media (prefers-contrast: more) {
+  :root { --muted: var(--fg); --line: #5a6475; --accent: #1d4a9e; --bad: #9a2626; --ok: #146536; }
+  :root[data-theme="dark"] { --muted: var(--fg); --line: #9aa4b5; --accent: #a9c4f7; --bad: #f5a3a3; --ok: #7fd8aa; }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --muted: var(--fg); --line: #9aa4b5; --accent: #a9c4f7; --bad: #f5a3a3; --ok: #7fd8aa; }
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: transparent; }
 body { font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--fg); }

@@ -26,6 +26,15 @@ async function withContext(opts, fn) {
 }
 
 // Serious and critical axe-core findings in a page or frame.
+// WCAG AAA contrast (7:1), for people who ask the system for more contrast.
+async function enhancedContrast(target) {
+  await target.addScriptTag({ content: axeSource });
+  return target.evaluate(async () => {
+    const r = await window.axe.run(document, { runOnly: ['color-contrast-enhanced'], resultTypes: ['violations'] });
+    return r.violations.flatMap((v) => v.nodes.map((n) => n.target.join(' ')));
+  });
+}
+
 async function axe(target, include) {
   await target.addScriptTag({ content: axeSource });
   const found = await target.evaluate(async (sel) => {
@@ -542,6 +551,35 @@ async function run() {
     const missing = await focusRing(frame, page, 20);
     return missing.length ? { result: 'invisible-focus', reasons: missing } : { result: 'visible', reasons: [] };
   }));
+  // prefers-contrast: more raises muted text, edges and the accent to 7:1.
+  for (const scheme of ['light', 'dark']) {
+    await scenario(`More contrast (${scheme}): widget, task, help, gate and admin text reach 7:1`, 'Accessibility', 'aaa', () => withContext({ colorScheme: scheme, contrast: 'more' }, async (page) => {
+      const low = [];
+      await page.goto(`${BASE}/demo/?k=lab_standard`);
+      await page.waitForFunction(() => document.querySelector('iframe'));
+      await widgetFrame(page)?.locator('button.check').waitFor({ timeout: 10000 });
+      low.push(...(await enhancedContrast(widgetFrame(page))).map((t) => `checkbox ${t}`));
+      const task = await openTaskByKeyboard(page, 'line-trace');
+      low.push(...(await enhancedContrast(task)).map((t) => `task ${t}`));
+      await page.goto(`${BASE}/v1/help?k=lab_standard&l=en`);
+      low.push(...(await enhancedContrast(page)).map((t) => `help ${t}`));
+      const gate = await startGate();
+      try {
+        await page.route('**/v1/api.js*', (route) => route.abort());
+        await page.goto(`${GATE}/.sweetcaptcha/gate?r=/docs&hl=en`);
+        low.push(...(await enhancedContrast(page)).map((t) => `gate ${t}`));
+        await page.unroute('**/v1/api.js*');
+      } finally {
+        gate.close();
+      }
+      await page.goto(`${BASE}/admin/`);
+      await page.fill('#t', 'lab-admin-token');
+      await page.keyboard.press('Enter');
+      await page.locator('#o .card').first().waitFor({ timeout: 5000 });
+      low.push(...(await enhancedContrast(page)).map((t) => `admin ${t}`));
+      return low.length ? { result: 'below-7:1', reasons: low } : { result: 'aaa', reasons: [] };
+    }));
+  }
   await scenario('Help page in forced colours: controls keep visible edges, no serious axe findings', 'Accessibility', 'visible', () => withContext({ forcedColors: 'active' }, async (page) => {
     await page.goto(`${BASE}/v1/help?k=lab_standard&l=en`);
     const invisible = await page.evaluate(() => [...document.querySelectorAll('button, select, a')].filter((e) => {
