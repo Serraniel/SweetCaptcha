@@ -44,6 +44,8 @@ Every answer carries `X-SweetCaptcha-Gate` (`allow; reason=...`, `challenge`, `c
 
 ### nginx
 
+CI runs this block as written in front of SweetCaptcha (`npm run proxies` in `lab/`).
+
 ```nginx
 location = /.sweetcaptcha-auth {
   internal;

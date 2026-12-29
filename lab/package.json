@@ -8,6 +8,7 @@
     "bench": "node bench.mjs",
     "a11y": "node a11y.mjs",
     "packages": "node packages.mjs",
+    "proxies": "node proxies.mjs",
     "media": "node media.mjs"
   },
   "dependencies": {
