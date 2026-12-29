@@ -29,6 +29,13 @@ var demoStyle = template.CSS(demoCSS) //nolint:gosec // A build-time constant.
 // the pages that inline it.
 var demoStyleSrc = styleHash(demoCSS)
 
+// demoCSP is what a site embedding the widget needs, plus the page's own
+// style: the loader and its scripts come from the captcha origin ('self'
+// here) and the widget is a frame from it. It needs no inline script or
+// style, and no connections of its own.
+var demoCSP = "default-src 'none'; script-src 'self'; frame-src 'self'; style-src " + demoStyleSrc +
+	"; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+
 var (
 	demoPage   = template.Must(template.New("demo").Parse(demoPageSource))
 	demoResult = template.Must(template.New("result").Parse(demoResultSource))
@@ -109,6 +116,7 @@ func (s *Server) demoRoutes(mux *http.ServeMux) {
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Security-Policy", demoCSP)
 		err := demoPage.Execute(w, map[string]any{
 			"CSS": demoStyle, "Theme": theme, "Themes": themes, "Version": edition.Version,
 			"Script": p.script, "Class": p.class, "Key": key, "Provider": provider, "API": demoAPILabels[provider],
@@ -142,6 +150,7 @@ func (s *Server) demoRoutes(mux *http.ServeMux) {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Security-Policy", demoCSP)
 		theme := demoTheme(r.Form.Get("theme"))
 		err = demoResult.Execute(w, map[string]any{
 			"CSS": demoStyle, "Theme": theme, "Body": string(body),

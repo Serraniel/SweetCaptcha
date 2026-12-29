@@ -14,7 +14,7 @@ import (
 // Each page that inlines a style allows exactly that style by its hash, so the
 // page keeps its look without 'unsafe-inline'.
 func TestInlineStylesMatchTheirCSPHash(t *testing.T) {
-	cfg, err := config.Parse([]byte("secret:\n  master_key: " + testKey + "\nadmin:\n  token: admintokenadmintoken\nserver:\n  trusted_proxies: [10.0.0.0/8]\nsites:\n" + gateSites))
+	cfg, err := config.Parse([]byte("secret:\n  master_key: " + testKey + "\nadmin:\n  token: admintokenadmintoken\nserver:\n  demo: true\n  trusted_proxies: [10.0.0.0/8]\nsites:\n" + gateSites))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,6 +26,7 @@ func TestInlineStylesMatchTheirCSPHash(t *testing.T) {
 	pages := map[string]*http.Request{
 		"help":  httptest.NewRequest(http.MethodGet, "/v1/help?k=sitekey_gated&l=en", nil),
 		"admin": httptest.NewRequest(http.MethodGet, "/admin/", nil),
+		"demo":  httptest.NewRequest(http.MethodGet, "/demo/", nil),
 		"gate":  proxied(http.MethodGet, "/.sweetcaptcha/gate?r=/docs", "/.sweetcaptcha/gate?r=/docs"),
 	}
 	for name, r := range pages {
