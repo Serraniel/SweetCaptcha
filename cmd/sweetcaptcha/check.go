@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"strings"
 	"time"
 
@@ -54,6 +55,9 @@ func configWarnings(cfg *config.Config) []string {
 		}
 	}
 	for _, g := range cfg.Gates {
+		if u, err := url.Parse(g.CaptchaURL); err == nil && u.Scheme == "http" && !localHost(u.Hostname()) {
+			w = append(w, fmt.Sprintf("gate %q loads the widget over plain http (%s): anyone on the path can replace it and let every request through; use https", g.Name, g.CaptchaURL))
+		}
 		if g.ReportOnly {
 			w = append(w, fmt.Sprintf("gate %q is report_only: it lets every request through and only records what it would do", g.Name))
 		}
@@ -135,4 +139,14 @@ func hostnameWarnings(s config.Site) []string {
 		}
 	}
 	return w
+}
+
+// localHost reports whether a host only ever names this machine or a test
+// domain, where plain http is expected during development.
+func localHost(h string) bool {
+	switch h {
+	case "localhost", "127.0.0.1", "::1":
+		return true
+	}
+	return strings.HasSuffix(h, ".localhost") || strings.HasSuffix(h, ".test")
 }
