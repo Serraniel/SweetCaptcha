@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.30.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.29.1...v0.30.0) (2026-12-29)
+
+
+### Features
+
+* **a11y:** follow the browser's default font size ([#336](https://github.com/Serraniel/SweetCaptcha/issues/336)) ([d6a2b3b](https://github.com/Serraniel/SweetCaptcha/commit/d6a2b3bb0d7c94364bc8a5cb3083e359f2b29947)), refs [#335](https://github.com/Serraniel/SweetCaptcha/issues/335)
+* **a11y:** honour prefers-contrast: more ([#334](https://github.com/Serraniel/SweetCaptcha/issues/334)) ([1b25dc8](https://github.com/Serraniel/SweetCaptcha/commit/1b25dc8e84885a48f1ebefea0814ac3638042963)), refs [#333](https://github.com/Serraniel/SweetCaptcha/issues/333)
+
+
+### Bug Fixes
+
+* **a11y:** give links on the help and gate pages enough contrast ([#330](https://github.com/Serraniel/SweetCaptcha/issues/330)) ([6f7cd1a](https://github.com/Serraniel/SweetCaptcha/commit/6f7cd1a94a4651e02a8daa7244f27fdb1058d937)), refs [#329](https://github.com/Serraniel/SweetCaptcha/issues/329)
+
 ## [0.29.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.29.0...v0.29.1) (2026-12-29)
 
 
