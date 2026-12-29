@@ -118,7 +118,7 @@ sites:
     sitekey: lab_gated
     secret: lab-gated-secret-value
     mode: strict
-    hostnames: [localhost]
+    hostnames: [localhost, 127.0.0.1]
     limits: {soft_per_minute: 100000, hard_per_minute: 1000000, network_memory: false}
   # Remembers hard failures per network, to show the effect in one scenario. The
   # other sites turn it off, because every lab scenario shares one address.
@@ -176,3 +176,9 @@ gates:
           keys: [{kty: OKP, crv: Ed25519, x: AD4NB9QSR2jkSIBAJNw5Zl5BDJRj0irXp0OlQzCJt8M}]
     deny:
       paths: [/feed/private/]
+  # The same proxy reached as 127.0.0.1: a gate being tried out before it enforces.
+  - name: lab-report-only
+    site: lab-gated
+    hosts: [127.0.0.1]
+    captcha_url: http://localhost:18080
+    report_only: true

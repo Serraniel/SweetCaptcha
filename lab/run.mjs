@@ -600,6 +600,11 @@ async function run() {
       const ok = page.status === 302 && page.headers.get('location')?.includes('/.sweetcaptcha/gate') && api.status === 401;
       return { result: ok ? 'challenged' : `${page.status}-${api.status}`, reasons: [] };
     });
+    await scenario('Gate: a report_only gate lets an HTTP client through and names what it would do', 'Gate', 'reported', async () => {
+      const r = await fetch('http://127.0.0.1:18090/x', { redirect: 'manual', headers: { accept: 'text/html' } });
+      const h = r.headers.get('x-sweetcaptcha-gate') ?? '';
+      return { result: r.status === 200 && h.startsWith('allow; reason=report-only; would=challenge') ? 'reported' : `${r.status} ${h}`, reasons: [] };
+    });
     await scenario('Gate: allow rules for feeds and a monitor token, a deny path, and path tricks', 'Gate', 'rules-hold', async () => {
       const get = async (path, headers = {}) => (await fetch(`${GATE}${path}`, { redirect: 'manual', headers: { accept: 'text/html', ...headers } })).status;
       const got = {
