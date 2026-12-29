@@ -35,6 +35,9 @@ func TestInlineStylesMatchTheirCSPHash(t *testing.T) {
 		if got := w.Header().Get("Cross-Origin-Opener-Policy"); got != "same-origin" {
 			t.Errorf("%s: Cross-Origin-Opener-Policy %q", name, got)
 		}
+		if !strings.Contains(w.Header().Get("Permissions-Policy"), "camera=()") {
+			t.Errorf("%s: Permissions-Policy %q", name, w.Header().Get("Permissions-Policy"))
+		}
 		if !strings.Contains(csp, "require-trusted-types-for 'script'") {
 			t.Errorf("%s: CSP does not enforce Trusted Types: %s", name, csp)
 		}

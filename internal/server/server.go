@@ -131,6 +131,10 @@ func (s *Server) routes() http.Handler {
 	return securityHeaders(mux)
 }
 
+const permissionsPolicy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), " +
+	"midi=(), display-capture=(), screen-wake-lock=(), publickey-credentials-get=(), " +
+	"accelerometer=(), gyroscope=(), magnetometer=()"
+
 func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
@@ -139,6 +143,9 @@ func securityHeaders(next http.Handler) http.Handler {
 		// Pages opened from another site get no handle on it, and it none on
 		// them. Browsers ignore this for the widget frame, as for any iframe.
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
+		// No page or frame of SweetCaptcha needs these, so a script that ever
+		// got into one could not ask for them either.
+		h.Set("Permissions-Policy", permissionsPolicy)
 		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
 		next.ServeHTTP(w, r)
 	})
