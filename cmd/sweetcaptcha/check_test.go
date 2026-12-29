@@ -63,6 +63,16 @@ func TestConfigWarnings(t *testing.T) {
 			t.Errorf("test_mode %s: %v", mode, w)
 		}
 	}
+	for url, warns := range map[string]bool{"http://captcha.example.com": true, "http://localhost:8080": false, "http://captcha.test": false} {
+		w = checkConfig(t, map[string]string{
+			"%SERVER%": "server:\n  trusted_proxies: [10.0.0.0/8]\n",
+			"%ADMIN%":  "admin:\n  token: " + strings.Repeat("x", 32) + "\n",
+			"%GATES%":  strings.Replace(gate, "https://captcha.example.com", url, 1),
+		})
+		if got := len(w) == 1 && strings.Contains(w[0], "plain http"); got != warns || (!warns && len(w) != 0) {
+			t.Errorf("captcha_url %s: %v", url, w)
+		}
+	}
 	w = checkConfig(t, map[string]string{"%POLICY%": "    policy: {score_only: true}\n"})
 	if len(w) != 1 || !strings.Contains(w[0], "score_only") {
 		t.Errorf("score_only: %v", w)
