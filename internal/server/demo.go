@@ -25,6 +25,10 @@ var demoCSS string
 // time and never contains request data.
 var demoStyle = template.CSS(demoCSS) //nolint:gosec // A build-time constant.
 
+// demoStyleSrc allows the shared page style, and nothing else, in the CSP of
+// the pages that inline it.
+var demoStyleSrc = styleHash(demoCSS)
+
 var (
 	demoPage   = template.Must(template.New("demo").Parse(demoPageSource))
 	demoResult = template.Must(template.New("result").Parse(demoResultSource))

@@ -26,9 +26,22 @@ var adminCSP = func() string {
 		panic("admin.html must contain exactly one inline script")
 	}
 	sum := sha256.Sum256(adminHTML[start+len("<script>") : end])
+	sStart := bytes.Index(adminHTML, []byte("<style>"))
+	sEnd := bytes.Index(adminHTML, []byte("</style>"))
+	if sStart < 0 || sEnd < sStart || bytes.Count(adminHTML, []byte("<style")) != 1 {
+		panic("admin.html must contain exactly one style element")
+	}
 	return "default-src 'none'; script-src 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) +
-		"'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		"'; style-src " + styleHash(string(adminHTML[sStart+len("<style>"):sEnd])) +
+		"; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 }()
+
+// styleHash is the CSP source that allows exactly one inline style element
+// with the given content, in place of 'unsafe-inline'.
+func styleHash(css string) string {
+	sum := sha256.Sum256([]byte(css))
+	return "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+}
 
 func (s *Server) handleAdminPage(w http.ResponseWriter, _ *http.Request) {
 	h := w.Header()
