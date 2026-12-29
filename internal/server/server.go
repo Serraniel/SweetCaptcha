@@ -146,6 +146,12 @@ func securityHeaders(next http.Handler) http.Handler {
 		// No page or frame of SweetCaptcha needs these, so a script that ever
 		// got into one could not ask for them either.
 		h.Set("Permissions-Policy", permissionsPolicy)
+		// On TLS it terminates itself, the service tells browsers to keep using
+		// https. Behind a proxy, the proxy owns this header. Other subdomains
+		// of the operator are left alone.
+		if r.TLS != nil {
+			h.Set("Strict-Transport-Security", "max-age=31536000")
+		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
 		next.ServeHTTP(w, r)
 	})

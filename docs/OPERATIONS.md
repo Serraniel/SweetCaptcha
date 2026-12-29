@@ -160,7 +160,7 @@ server:
     key_file: /etc/sweetcaptcha/key.pem
 ```
 
-Publish the port in `compose.yaml` and mount the certificate. Keep HTTP/3 off this hostname.
+Publish the port in `compose.yaml` and mount the certificate. Keep HTTP/3 off this hostname. Responses on this port carry `Strict-Transport-Security: max-age=31536000`, without `includeSubDomains`. Behind a proxy, send HSTS from the proxy.
 
 ## Behind a reverse proxy
 
