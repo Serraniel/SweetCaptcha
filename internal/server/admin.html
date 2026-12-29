@@ -6,6 +6,8 @@
 <style>
 :root{color-scheme:light dark;--bg:#f6f7f9;--fg:#1c2230;--muted:#5a6475;--card:#fff;--line:#dde1e7;--accent:#2f6fde;--accent-fg:#fff;--err:#c43c3c}
 @media (prefers-color-scheme:dark){:root{--bg:#12151b;--fg:#e7eaf0;--muted:#9aa4b5;--card:#1b2029;--line:#2c333f;--accent:#7ba4f0;--accent-fg:#101319;--err:#f08a8a}}
+@media (prefers-contrast:more){:root{--muted:var(--fg);--line:#5a6475;--accent:#1d4a9e;--err:#9a2626}}
+@media (prefers-contrast:more) and (prefers-color-scheme:dark){:root{--muted:var(--fg);--line:#9aa4b5;--accent:#a9c4f7;--err:#f5a3a3}}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
 main{max-width:920px;margin:0 auto;padding:24px 16px}
 h1{font-size:22px;margin:0 0 16px}h2{font-size:17px;margin:0 0 4px}
