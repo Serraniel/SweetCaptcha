@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.29.0...v0.29.1) (2026-12-29)
+
+
+### Documentation
+
+* **threat-model:** browser hardening of the widget, gate and help pages ([#327](https://github.com/Serraniel/SweetCaptcha/issues/327)) ([c048785](https://github.com/Serraniel/SweetCaptcha/commit/c0487853938d6355a7a77b214c83c69b8a6a8c3a)), refs [#326](https://github.com/Serraniel/SweetCaptcha/issues/326)
+
 ## [0.29.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.28.0...v0.29.0) (2026-12-29)
 
 
