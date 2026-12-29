@@ -21,6 +21,7 @@ sites:
     secret: lab-standard-secret-value
     mode: standard
     hostnames: [localhost]
+    support_url: https://example.com/help
     limits: {soft_per_minute: 100000, hard_per_minute: 1000000, network_memory: false}
   # Scores like lab-standard but always issues a token, carrying the rules that
   # fired, so the lab can see why a profile would get a step.
