@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.25.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.24.2...v0.25.0) (2026-12-29)
+
+
+### Features
+
+* **security:** enforce Trusted Types in the widget frame ([#311](https://github.com/Serraniel/SweetCaptcha/issues/311)) ([8b3f9fa](https://github.com/Serraniel/SweetCaptcha/commit/8b3f9face8e3152afc8d12de9af653ce796dffa3)), refs [#310](https://github.com/Serraniel/SweetCaptcha/issues/310)
+* **security:** enforce Trusted Types on the gate, help and admin pages ([#308](https://github.com/Serraniel/SweetCaptcha/issues/308)) ([85cd659](https://github.com/Serraniel/SweetCaptcha/commit/85cd6593fa338948a0f030aa4fcd1b7e22e51963)), refs [#307](https://github.com/Serraniel/SweetCaptcha/issues/307)
+
 ## [0.24.2](https://github.com/Serraniel/SweetCaptcha/compare/v0.24.1...v0.24.2) (2026-12-29)
 
 
