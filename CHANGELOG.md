@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.23.1...v0.24.0) (2026-12-29)
+
+
+### Features
+
+* **security:** allow page styles by hash instead of unsafe-inline ([#299](https://github.com/Serraniel/SweetCaptcha/issues/299)) ([c1df89d](https://github.com/Serraniel/SweetCaptcha/commit/c1df89d5f4f25e820e19658182d9c5cab4843f6d)), refs [#298](https://github.com/Serraniel/SweetCaptcha/issues/298)
+
 ## [0.23.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.23.0...v0.23.1) (2026-12-29)
 
 
