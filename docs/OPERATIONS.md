@@ -5,7 +5,7 @@
 1. Set `demo: false`, and give each site its own `sitekey`, `secret` and `hostnames`.
 2. Put your proxy's address in `trusted_proxies` ([Behind a reverse proxy](#behind-a-reverse-proxy)), and decide how TLS reaches the service ([TLS](#tls-decides-how-much-evidence-you-get)).
 3. Run `sweetcaptcha check` and fix or accept each warning ([Configuration](#configuration)).
-4. Start in [shadow mode](#roll-out-in-shadow-mode) and watch `/admin/` for a week.
+4. Start in [shadow mode](#roll-out-in-shadow-mode), and a website gate with `report_only: true` ([GATE.md](GATE.md)), and watch `/admin/` for a week. Then turn both off.
 5. Verify every token on your server, and keep your own per-account and per-action limits.
 
 ## Configuration
