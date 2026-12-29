@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.27.0...v0.28.0) (2026-12-29)
+
+
+### Features
+
+* **check:** warn when a gate loads the widget over plain http ([#319](https://github.com/Serraniel/SweetCaptcha/issues/319)) ([747c404](https://github.com/Serraniel/SweetCaptcha/commit/747c404753eb0f8f0c16eb49079c35bb81f846b6)), refs [#318](https://github.com/Serraniel/SweetCaptcha/issues/318)
+
 ## [0.27.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.26.0...v0.27.0) (2026-12-29)
 
 
