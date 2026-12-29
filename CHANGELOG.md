@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.26.0...v0.27.0) (2026-12-29)
+
+
+### Features
+
+* **security:** send a Permissions-Policy that turns off unused features ([#316](https://github.com/Serraniel/SweetCaptcha/issues/316)) ([ae21834](https://github.com/Serraniel/SweetCaptcha/commit/ae21834712a4215c37e283fc59c1fb8bb6255c5a)), refs [#315](https://github.com/Serraniel/SweetCaptcha/issues/315)
+
 ## [0.26.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.25.0...v0.26.0) (2026-12-29)
 
 
