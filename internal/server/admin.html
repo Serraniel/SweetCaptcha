@@ -37,7 +37,8 @@ document.getElementById('f').addEventListener('submit',async ev=>{ev.preventDefa
  if(!r.ok){e.textContent='Request failed: '+r.status;return}
  for(const s of (await r.json()).sites){const c=el('section','card');c.append(el('h2','',s.name));
   c.append(el('div','muted',s.mode+' mode'+(s.shadow?', shadow (not enforcing)':'')+(s.report_only?', report-only gate '+s.report_only.join(', ')+' (not enforcing)':'')+' · '+s.summary.baseline_sessions+' baseline sessions'));
-  if(s.summary.counters.gate_proxy_incomplete)c.append(el('p','err',s.summary.counters.gate_proxy_incomplete+' gate requests came from your proxy without X-Forwarded-Uri, -For or -Proto. Check its configuration against GATE.md.'));
+  const pi=s.summary.counters.gate_proxy_incomplete;
+  if(pi)c.append(el('p','err',pi+(pi===1?' gate request':' gate requests')+' came from your proxy without X-Forwarded-Uri, X-Forwarded-For or X-Forwarded-Proto. Check its configuration against GATE.md.'));
   if(s.summary.suggested_step_up_above)c.append(el('p','muted','Suggested step_up_above for a '+(s.summary.target_challenge_rate*100)+'% challenge rate: '+s.summary.suggested_step_up_above+'. Advisory only.'));
   const fam={};const rows=[];
   for(const [k,v] of Object.entries(s.summary.counters)){if(k.startsWith('hist_'))continue;const m=/^puzzle(|_ok|_fail):(.+)$/.exec(k);if(m){(fam[m[2]]??={shown:0,ok:0,fail:0})[m[1]===''?'shown':m[1].slice(1)]=v}else rows.push([k,v])}
