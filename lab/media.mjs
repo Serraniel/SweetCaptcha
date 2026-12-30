@@ -92,7 +92,7 @@ async function task() {
 
 // gate.png: the page a gate shows before a visitor's first request.
 async function gatePage() {
-  await withPage({ viewport: { width: 640, height: 520 } }, async (page) => {
+  await withPage({ viewport: { width: 640, height: 580 } }, async (page) => {
     // Holding back the widget's answer keeps the page on screen; a browser
     // that passes would otherwise go straight through to the site.
     await page.route('**/v1/submit', () => undefined);
