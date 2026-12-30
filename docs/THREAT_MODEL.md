@@ -77,7 +77,7 @@ Each row gives the route, what defends against it today, and what is left.
 | Frame or open a SweetCaptcha page to trick or watch visitors | `frame-ancestors` lets the widget frame only into the site's hostnames, and other pages into nothing; `Cross-Origin-Opener-Policy: same-origin` cuts window handles to other sites | None known |
 | Downgrade a visitor to plain http | HSTS on TLS the service terminates; `check` warns about a gate whose `captcha_url` is http | Behind a proxy, the proxy must send HSTS |
 | Brute-force site secrets at siteverify | Constant-time comparison; secrets are at least 16 characters; invalid secrets throttled per address | None known |
-| Forge `X-Forwarded-For` | Believed only from configured trusted proxies; all header lines are read, so a proxy that appends its own line still wins; conflicting host, target or method headers are not believed | Misconfigured `trusted_proxies` |
+| Forge `X-Forwarded-For` | Believed only from configured trusted proxies; all header lines are read, so a proxy that appends its own line still wins; conflicting host, target or method headers are not believed | Misconfigured `trusted_proxies`; `check` warns when it overlaps a gate's `allow.networks` |
 | Read raw signals from storage | Raw signals are never stored | None known |
 | Steal keys from the container | Read-only, non-root, distroless image | Host compromise |
 
@@ -111,6 +111,8 @@ Proposals 2 to 5 are implemented (issues #26, #27, #28 and #29). Proposal 1 is a
 | Replay a signed agent's request | Signatures expire within 24 hours; signatures with a nonce are accepted once; `require_nonce` refuses signatures without one, and `max_age` shortens the window | Without `require_nonce`, a captured signature without a nonce works until it expires. |
 | Use the form-refused page to redirect elsewhere | The page returns only to a path taken from a same-host `Referer`, through the same check as every return path | None known. |
 | Get through a gate left in `report_only` | Nothing: report-only lets every request through by design. `sweetcaptcha check` warns, and the admin page marks the gate as not enforcing | An operator who ignores both stays unprotected. |
+| Exploit a proxy that leaves out headers | Without a target, no path rule applies and deny paths still hold; without a client address, network rules match nobody, never the proxy itself; the gate counts such requests as `gate_proxy_incomplete` and the admin page warns; the lab runs the nginx, Caddy and Traefik configurations from GATE.md over HTTP and HTTPS in CI | Allow paths, network rules and the Secure pass don't work until the proxy is fixed. |
+| Spoof forwarded headers through the proxy | The documented proxies replace or append to what the visitor sends, and the gate takes the rightmost untrusted address; the lab sends spoofed target, host, method and address headers through each in CI | A proxy configured otherwise than GATE.md shows. |
 | Bypass the proxy | Only the proxy's own configuration | A site reachable without the proxy is not protected. |
 
 ## What an operator should do
