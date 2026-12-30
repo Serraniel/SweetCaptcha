@@ -3,10 +3,12 @@
 // HTTP clients, allow rules, and a browser that passes the check and lands
 // back on the page it asked for. Needs Docker.
 import { execFileSync } from 'node:child_process';
+import { createHash, createPrivateKey, randomUUID, sign as cryptoSign } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { AGENT_KEY, MONITOR_TOKEN } from './gate.mjs';
 import { CHROME_UA, buildAndStart, executablePath, out, results, root, scenario, waitReady } from './lib.mjs';
 
 const IMAGES = {
@@ -115,6 +117,24 @@ try {
       const got = { page: `${page.status} ${page.location}`, api: api.status, feed: feed.status, gate: gate.status };
       const location = `${p.absolute ? p.site : ''}/.sweetcaptcha/gate?r=%2Fdocs%3Fa%3D1%26b%3D2`;
       const ok = got.page === `302 ${location}` && got.api === 401 && got.feed === 200 && got.gate === 200;
+      return { result: ok ? 'documented' : 'differs', reasons: [JSON.stringify(got)] };
+    });
+    // Section 3 of GATE.md: machines pass by Authorization or by signature,
+    // so each proxy has to pass those headers to the check.
+    await scenario(`${name} from GATE.md: a monitor token and a signed agent pass, a wrong token does not`, 'Reverse proxy', 'documented', async () => {
+      const priv = createPrivateKey({ key: AGENT_KEY, format: 'jwk' });
+      const keyid = createHash('sha256').update(JSON.stringify({ crv: AGENT_KEY.crv, kty: AGENT_KEY.kty, x: AGENT_KEY.x })).digest('base64url');
+      const now = Math.floor(Date.now() / 1000);
+      const agent = '"https://lab-agent.example"';
+      const params = `("@authority" "signature-agent");created=${now};expires=${now + 60};keyid="${keyid}";alg="ed25519";nonce="${randomUUID()}";tag="web-bot-auth"`;
+      const base = `"@authority": ${new URL(p.site).host}\n"signature-agent": ${agent}\n"@signature-params": ${params}`;
+      const signed = { 'signature-agent': agent, 'signature-input': `sig1=${params}`, signature: `sig1=:${cryptoSign(null, Buffer.from(base), priv).toString('base64')}:` };
+      const got = {
+        token: (await get(p.site, '/docs', { accept: 'text/html', authorization: `Bearer ${MONITOR_TOKEN}` })).status,
+        wrongToken: (await get(p.site, '/docs', { accept: 'text/html', authorization: 'Bearer sct_wrong' })).status,
+        agent: (await get(p.site, '/docs', { accept: 'text/html', ...signed })).status,
+      };
+      const ok = got.token === 200 && got.wrongToken === 302 && got.agent === 200;
       return { result: ok ? 'documented' : 'differs', reasons: [JSON.stringify(got)] };
     });
     // A visitor's own forwarded headers must not get it past the check: each

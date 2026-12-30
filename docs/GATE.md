@@ -52,7 +52,7 @@ location = /.sweetcaptcha-auth {
   proxy_pass http://sweetcaptcha:8080/gate/auth?status=401;
   proxy_pass_request_body off;
   proxy_set_header Content-Length "";
-  proxy_set_header X-Forwarded-Host $host;
+  proxy_set_header X-Forwarded-Host $http_host;    # with the port; agent signatures cover it
   proxy_set_header X-Forwarded-Uri $request_uri;
   proxy_set_header X-Forwarded-Method $request_method;
   proxy_set_header X-Forwarded-Proto $scheme;
@@ -60,7 +60,7 @@ location = /.sweetcaptcha-auth {
 }
 location /.sweetcaptcha/ {
   proxy_pass http://sweetcaptcha:8080;
-  proxy_set_header X-Forwarded-Host $host;
+  proxy_set_header X-Forwarded-Host $http_host;
   proxy_set_header X-Forwarded-Proto $scheme;
   proxy_set_header X-Forwarded-For $remote_addr;
 }
@@ -77,7 +77,7 @@ location @sweetcaptcha {
   proxy_pass http://sweetcaptcha:8080;
   proxy_pass_request_body off;
   proxy_set_header Content-Length "";
-  proxy_set_header X-Forwarded-Host $host;
+  proxy_set_header X-Forwarded-Host $http_host;
   proxy_set_header X-Forwarded-Uri $request_uri;
   proxy_set_header X-Forwarded-Method $request_method;
   proxy_set_header X-Forwarded-Proto $scheme;
