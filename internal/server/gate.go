@@ -858,8 +858,15 @@ func (s *Server) renderGate(w http.ResponseWriter, r *http.Request, g *config.Ga
 	h.Set("X-Robots-Tag", "noindex, nofollow")
 	h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self' "+g.CaptchaURL+"; frame-src "+g.CaptchaURL+
 		"; connect-src "+g.CaptchaURL+"; img-src 'self' data:; style-src "+demoStyleSrc+"; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types sweetcaptcha")
+	help, ok := helpText[lang]
+	if !ok {
+		help = helpText["en"]
+	}
 	w.WriteHeader(status)
 	err := gatePage.Execute(w, map[string]any{
+		// Ways out for someone who cannot pass, which work without JavaScript.
+		"HelpURL": g.CaptchaURL + "/v1/help?" + url.Values{"k": {g.SiteRef.SiteKey}, "l": {lang}}.Encode(), "HelpText": help.title,
+		"SupportURL": g.SiteRef.SupportURL, "SupportText": help.back,
 		"Lang": lang, "RTL": rtlLanguages[lang], "Title": t.title, "Intro": t.intro, "NoScript": t.noscript, "Continue": t.cont,
 		"Failed": note == gateNoteFailed, "FailedText": t.failed, "Resend": note == gateNoteResend, "ResendText": t.resend, "Rate": s.passOverRateNow(r, g), "RateText": t.rate, "CSS": demoStyle,
 		"Loader": g.CaptchaURL + "/v1/api.js", "SiteKey": g.SiteRef.SiteKey, "Return": target,
