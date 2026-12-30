@@ -373,6 +373,14 @@ func stripHostPort(host string) string {
 	return host
 }
 
+// proxyIncomplete reports a request from the proxy that lacks a header every
+// documented proxy configuration sends. The gate still decides safely without
+// them, but they are needed for path rules, network rules and the Secure pass.
+func proxyIncomplete(r *http.Request) bool {
+	h := r.Header
+	return h.Get("X-Forwarded-Uri") == "" && h.Get("X-Original-URI") == "" || h.Get("X-Forwarded-For") == "" || h.Get("X-Forwarded-Proto") == ""
+}
+
 // gateURI returns the original request target as reported by the proxy.
 // Both common header names are read. If a request carries both and they
 // disagree, one of them came from somewhere other than the proxy, so the target
@@ -551,6 +559,9 @@ func (s *Server) handleGateAuth(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set(headerGate, "deny; reason=no-gate")
 		http.Error(w, "no gate covers this host", http.StatusForbidden)
 		return
+	}
+	if s.fromProxy(r) && proxyIncomplete(r) {
+		s.stats.Add(r.Context(), g.SiteRef.Name, stats.GateProxyIncomplete)
 	}
 	uri := s.gateURI(r)
 	path, canonical := canonicalPath(uri)

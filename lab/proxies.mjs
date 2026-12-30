@@ -10,7 +10,7 @@ import https from 'node:https';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { AGENT_KEY, MONITOR_TOKEN } from './gate.mjs';
-import { CHROME_UA, buildAndStart, executablePath, out, results, root, scenario, waitReady } from './lib.mjs';
+import { BASE, CHROME_UA, buildAndStart, executablePath, out, results, root, scenario, waitReady } from './lib.mjs';
 
 const IMAGES = {
   nginx: 'nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de',
@@ -243,6 +243,14 @@ try {
     await waitForTls(`${p.tlsSite}/feed/`);
     await scenario(`${name} from GATE.md over HTTPS: the pass cookie is Secure with the __Host- prefix, and the browser browses on`, 'Reverse proxy', 'pass', () => browse(p.tlsSite, true));
   }
+  // Every request above came through a documented configuration, so the gate
+  // must never have seen one with headers missing.
+  await scenario('Documented proxies send every header the gate needs: gate_proxy_incomplete stays 0', 'Reverse proxy', 'documented', async () => {
+    const res = await fetch(`${BASE}/admin/api/stats?days=1`, { headers: { authorization: 'Bearer lab-admin-token' } });
+    const site = (await res.json()).sites.find((x) => x.name === 'lab-gated');
+    const n = site?.summary.counters.gate_proxy_incomplete ?? 0;
+    return { result: res.ok && site && n === 0 ? 'documented' : 'incomplete', reasons: [`gate_proxy_incomplete=${n}`] };
+  });
 } finally {
   for (const name of started) {
     try {
