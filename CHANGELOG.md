@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.1](https://github.com/Serraniel/SweetCaptcha/compare/v0.32.0...v0.32.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **gate:** tell a browser that blocks cookies so, instead of looping ([#370](https://github.com/Serraniel/SweetCaptcha/issues/370)) ([8cae2e4](https://github.com/Serraniel/SweetCaptcha/commit/8cae2e4e93b97a9e2088b8c8d250c86e311e5607)), refs [#369](https://github.com/Serraniel/SweetCaptcha/issues/369)
+
 ## [0.32.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.31.0...v0.32.0) (2026-12-30)
 
 
