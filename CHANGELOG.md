@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.30.0...v0.31.0) (2026-12-30)
+
+
+### Features
+
+* **gate:** ?redirect=absolute for Traefik, and a complete Traefik example ([#344](https://github.com/Serraniel/SweetCaptcha/issues/344)) ([2d777bf](https://github.com/Serraniel/SweetCaptcha/commit/2d777bf30f510fcbbf436b2b94e62e94428a9552))
+
 ## [0.30.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.29.1...v0.30.0) (2026-12-29)
 
 
