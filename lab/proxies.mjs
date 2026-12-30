@@ -108,7 +108,7 @@ async function waitFor(url) {
 
 async function waitForTls(url) {
   const ok = () => new Promise((resolve) => {
-    https.get(url, { rejectUnauthorized: false }, (res) => { res.resume(); resolve(res.statusCode === 200); }).on('error', () => resolve(false));
+    https.get(url, { ca: readFileSync(join(out, 'cert.pem')) }, (res) => { res.resume(); resolve(res.statusCode === 200); }).on('error', () => resolve(false));
   });
   for (let i = 0; i < 150; i++) {
     if (await ok()) return;
