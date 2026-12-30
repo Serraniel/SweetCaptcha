@@ -21,6 +21,8 @@ gates:
 
 The site must allow the action `gate` if it restricts actions, and must not be `score_only`. Strict sites work: the check page then runs proof of work only.
 
+The check page links to the verification help. Set the site's `support_url` too, and it also links there, so someone who can't pass can still reach you.
+
 Set `server.trusted_proxies` to your proxy's address. SweetCaptcha only believes forwarded headers from those addresses.
 
 **Trying it first:** with `report_only: true`, the gate lets every request through and only records what it would have done: `gate_would_challenge` and `gate_would_deny` on the admin page, and `allow; reason=report-only; would=…` in the `X-SweetCaptcha-Gate` header your proxy can log. Use it to check your allow rules before turning the gate on. `sweetcaptcha check` warns while it is set.
