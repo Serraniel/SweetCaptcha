@@ -46,6 +46,16 @@ func TestConfigWarnings(t *testing.T) {
 			t.Errorf("no warning for %q in %v", want, w)
 		}
 	}
+	for nets, warns := range map[string]bool{"[192.0.2.0/24]": false, "[10.1.0.0/16]": true, "[0.0.0.0/0]": true} {
+		w = checkConfig(t, map[string]string{
+			"%SERVER%": "server:\n  trusted_proxies: [10.0.0.0/8]\n",
+			"%ADMIN%":  "admin:\n  token: " + strings.Repeat("x", 32) + "\n",
+			"%GATES%":  gate + "    allow:\n      networks: " + nets + "\n",
+		})
+		if got := len(w) == 1 && strings.Contains(w[0], "overlaps trusted_proxies"); got != warns || (!warns && len(w) != 0) {
+			t.Errorf("networks %s: %v", nets, w)
+		}
+	}
 	w = checkConfig(t, map[string]string{"%POLICY%": "    wait_fallback: false\n"})
 	if len(w) != 1 || !strings.Contains(w[0], "no way through") {
 		t.Errorf("wait_fallback off: %v", w)
