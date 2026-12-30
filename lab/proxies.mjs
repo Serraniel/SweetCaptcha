@@ -117,6 +117,21 @@ try {
       const ok = got.page === `302 ${location}` && got.api === 401 && got.feed === 200 && got.gate === 200;
       return { result: ok ? 'documented' : 'differs', reasons: [JSON.stringify(got)] };
     });
+    // A visitor's own forwarded headers must not get it past the check: each
+    // proxy has to replace them, or the gate has to see the disagreement.
+    // 127.0.0.1 is the lab's report-only gate, which lets everything through.
+    await scenario(`${name} from GATE.md: forwarded headers a visitor sends cannot skip the check`, 'Reverse proxy', 'documented', async () => {
+      const spoofs = {
+        'x-forwarded-uri': '/feed/rss.xml',
+        'x-original-uri': '/feed/rss.xml',
+        'x-forwarded-host': '127.0.0.1',
+        'x-forwarded-method': 'OPTIONS',
+      };
+      const got = {};
+      for (const [h, v] of Object.entries(spoofs)) got[h] = (await get(p.site, '/docs', { accept: 'text/html', [h]: v })).status;
+      const passed = Object.entries(got).filter(([, status]) => status === 200);
+      return { result: passed.length ? 'bypassed' : 'documented', reasons: [JSON.stringify(got)] };
+    });
     // GATE.md says each proxy passes Sec-Fetch-Mode, Referer and
     // Accept-Language, which this answer needs: the check page in the
     // visitor's language, saying the form was not sent, and returning to the
