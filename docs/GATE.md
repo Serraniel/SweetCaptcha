@@ -42,6 +42,8 @@ The proxy must:
 - **401** for scripts and other requests that can't follow a redirect to an HTML page, and for every refusal when `?status=401` is set, which nginx needs.
 - **403** for a host no gate covers, so a misconfigured proxy fails closed.
 
+The proxy must send the target (`X-Forwarded-Uri` or `X-Original-URI`), `X-Forwarded-For` and `X-Forwarded-Proto`, as the configurations below do. Without them the gate still decides safely, but path and network rules and the Secure pass can't work, so it counts each such request as `gate_proxy_incomplete` and the admin page warns.
+
 Every answer carries `X-SweetCaptcha-Gate` (`allow; reason=...`, `challenge`, `challenge; reason=pass-rate` or `deny; reason=...`) for your logs. If repeated forwarded headers disagree, the gate doesn't believe them and refuses or challenges the request.
 
 ### nginx

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Serraniel/SweetCaptcha/internal/config"
+	"github.com/Serraniel/SweetCaptcha/internal/stats"
 	"github.com/Serraniel/SweetCaptcha/internal/store"
 )
 
@@ -70,5 +71,31 @@ func TestGateNetworkRuleIgnoresTheProxy(t *testing.T) {
 	chain.Header.Set("Accept", "text/html")
 	if w := serve(s, chain); w.Code == http.StatusOK {
 		t.Errorf("only trusted hops: %d %q, want the check", w.Code, w.Header().Get(headerGate))
+	}
+}
+
+// A trusted proxy that leaves out the target, the client address or the
+// scheme is misconfigured. The gate counts it, so the admin page shows it.
+func TestGateCountsIncompleteProxyHeaders(t *testing.T) {
+	s, _ := newGate(t)
+	for _, drop := range []string{"", "X-Forwarded-Uri", "X-Forwarded-For", "X-Forwarded-Proto"} {
+		r := proxied(http.MethodGet, "/gate/auth", "/docs")
+		if drop != "" {
+			r.Header.Del(drop)
+		}
+		r.Header.Set("Accept", "text/html")
+		serve(s, r)
+	}
+	// X-Original-URI alone is a complete target.
+	r := proxied(http.MethodGet, "/gate/auth", "")
+	r.Header.Del("X-Forwarded-Uri")
+	r.Header.Set("X-Original-URI", "/docs")
+	serve(s, r)
+	sum, err := s.stats.Summarise(t.Context(), "gated", stats.Base, 1, 0.02)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := sum.Counters[stats.GateProxyIncomplete]; got != 3 {
+		t.Errorf("gate_proxy_incomplete = %d, want 3: %v", got, sum.Counters)
 	}
 }
