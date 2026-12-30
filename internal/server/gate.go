@@ -376,7 +376,9 @@ func stripHostPort(host string) string {
 // gateURI returns the original request target as reported by the proxy.
 // Both common header names are read. If a request carries both and they
 // disagree, one of them came from somewhere other than the proxy, so the target
-// is treated as unknown and no path rule applies.
+// is treated as unknown and no path rule applies. A proxy that sends neither
+// is misconfigured, and the target is unknown too: taking it as "/" would
+// let deny paths never match.
 func (s *Server) gateURI(r *http.Request) string {
 	if !s.fromProxy(r) {
 		return "/"
@@ -393,7 +395,7 @@ func (s *Server) gateURI(r *http.Request) string {
 	case b != "":
 		return b
 	}
-	return "/"
+	return ""
 }
 
 func (s *Server) gateMethod(r *http.Request) string {
