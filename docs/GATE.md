@@ -35,7 +35,7 @@ The proxy must:
 `/gate/auth` answers:
 
 - **200** when the request may pass.
-- **302 to the check page** for page loads.
+- **302 to the check page** for page loads. The location is a relative path, or names the site (`https://blog.example.com/.sweetcaptcha/gate?…`) when `?redirect=absolute` is set, which Traefik needs.
 - **401 with the check page** for a form a browser sends without a valid pass, for example after the pass expired. The page says the form was not sent, and after the check it returns to the page the form was on (from `Referer`, same host only). The proxy must pass the browser's `Sec-Fetch-Mode`, `Referer` and `Accept-Language`, which nginx, Caddy and Traefik do by default.
 - **401** for scripts and other requests that can't follow a redirect to an HTML page, and for every refusal when `?status=401` is set, which nginx needs.
 - **403** for a host no gate covers, so a misconfigured proxy fails closed.
@@ -114,13 +114,35 @@ blog.example.com {
 
 ### Traefik
 
-Labels on the protected service:
+A dynamic configuration (file provider). CI runs it too, with only the addresses changed.
 
 ```yaml
-- traefik.http.middlewares.sc-gate.forwardauth.address=http://sweetcaptcha:8080/gate/auth
-- traefik.http.routers.blog.middlewares=sc-gate
-# and a router for Host(`blog.example.com`) && PathPrefix(`/.sweetcaptcha/`) to SweetCaptcha
+http:
+  routers:
+    blog:
+      rule: Host(`blog.example.com`)
+      middlewares: [sc-gate]
+      service: app
+    # The longer rule wins, so the check's own pages skip the gate.
+    blog-gate:
+      rule: Host(`blog.example.com`) && PathPrefix(`/.sweetcaptcha/`)
+      service: sweetcaptcha
+  middlewares:
+    sc-gate:
+      forwardAuth:
+        # Traefik resolves a relative redirect against this address, so ask
+        # for one that names the site.
+        address: http://sweetcaptcha:8080/gate/auth?redirect=absolute
+  services:
+    app:
+      loadBalancer:
+        servers: [{url: "http://app:80"}]
+    sweetcaptcha:
+      loadBalancer:
+        servers: [{url: "http://sweetcaptcha:8080"}]
 ```
+
+With Docker labels, the same middleware is `traefik.http.middlewares.sc-gate.forwardauth.address=http://sweetcaptcha:8080/gate/auth?redirect=absolute` on SweetCaptcha, and the protected router adds `traefik.http.routers.blog.middlewares=sc-gate`.
 
 ## 3. Let machines through
 
