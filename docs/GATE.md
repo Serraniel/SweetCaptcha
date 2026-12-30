@@ -73,6 +73,7 @@ location / {
 # return path correctly encoded.
 location @sweetcaptcha {
   rewrite ^ /gate/auth break;
+  proxy_method GET;    # a form's POST would get 405; X-Forwarded-Method keeps it
   proxy_pass http://sweetcaptcha:8080;
   proxy_pass_request_body off;
   proxy_set_header Content-Length "";

@@ -63,12 +63,16 @@ const proxies = {
 
 // node:http sends only the headers given, as curl does. fetch would add
 // Sec-Fetch-Mode: cors, which marks a request as an API call.
-function get(base, path, headers = {}) {
+function get(base, path, headers = {}, method = 'GET') {
   return new Promise((resolve, reject) => {
-    http.get(`${base}${path}`, { headers }, (res) => {
-      res.resume();
-      resolve({ status: res.statusCode, location: res.headers.location ?? null });
-    }).on('error', reject);
+    const req = http.request(`${base}${path}`, { method, headers }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (d) => { body += d; });
+      res.on('end', () => resolve({ status: res.statusCode, location: res.headers.location ?? null, body }));
+    });
+    req.on('error', reject);
+    req.end(method === 'POST' ? 'message=hello' : undefined);
   });
 }
 
@@ -111,6 +115,19 @@ try {
       const got = { page: `${page.status} ${page.location}`, api: api.status, feed: feed.status, gate: gate.status };
       const location = `${p.absolute ? p.site : ''}/.sweetcaptcha/gate?r=%2Fdocs%3Fa%3D1%26b%3D2`;
       const ok = got.page === `302 ${location}` && got.api === 401 && got.feed === 200 && got.gate === 200;
+      return { result: ok ? 'documented' : 'differs', reasons: [JSON.stringify(got)] };
+    });
+    // GATE.md says each proxy passes Sec-Fetch-Mode, Referer and
+    // Accept-Language, which this answer needs: the check page in the
+    // visitor's language, saying the form was not sent, and returning to the
+    // page the form was on.
+    await scenario(`${name} from GATE.md: a form sent without a pass gets the check page in the visitor's language, returning to the form`, 'Reverse proxy', 'documented', async () => {
+      const r = await get(p.site, '/contact/send', {
+        accept: 'text/html', 'sec-fetch-mode': 'navigate', 'accept-language': 'de-DE,de;q=0.9',
+        referer: `${p.site}/contact?topic=a`, 'content-type': 'application/x-www-form-urlencoded',
+      }, 'POST');
+      const got = { status: r.status, lang: /<html lang="([^"]+)"/.exec(r.body)?.[1] ?? null, r: /name="r" value="([^"]*)"/.exec(r.body)?.[1] ?? null };
+      const ok = got.status === 401 && got.lang === 'de' && got.r === '/contact?topic=a';
       return { result: ok ? 'documented' : 'differs', reasons: [JSON.stringify(got)] };
     });
     await scenario(`${name} from GATE.md: a browser passes the check, lands on the page it asked for, and browses on`, 'Reverse proxy', 'pass', async () => {
