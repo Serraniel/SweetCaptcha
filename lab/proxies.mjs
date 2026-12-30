@@ -48,6 +48,9 @@ const proxies = {
   },
   traefik: {
     site: 'http://localhost:18099',
+    // Asks for ?redirect=absolute: Traefik would resolve a relative one
+    // against SweetCaptcha's own address.
+    absolute: true,
     start() {
       const dynamic = docBlock('Traefik', 'yaml').replaceAll('blog.example.com', 'localhost')
         .replaceAll('http://sweetcaptcha:8080', 'http://127.0.0.1:18080').replace('http://app:80', APP);
@@ -104,7 +107,8 @@ try {
       const feed = await get(p.site, '/feed/rss.xml');
       const gate = await get(p.site, '/.sweetcaptcha/gate?r=/docs', { accept: 'text/html' });
       const got = { page: `${page.status} ${page.location}`, api: api.status, feed: feed.status, gate: gate.status };
-      const ok = got.page === '302 /.sweetcaptcha/gate?r=%2Fdocs%3Fa%3D1%26b%3D2' && got.api === 401 && got.feed === 200 && got.gate === 200;
+      const location = `${p.absolute ? p.site : ''}/.sweetcaptcha/gate?r=%2Fdocs%3Fa%3D1%26b%3D2`;
+      const ok = got.page === `302 ${location}` && got.api === 401 && got.feed === 200 && got.gate === 200;
       return { result: ok ? 'documented' : 'differs', reasons: [JSON.stringify(got)] };
     });
     await scenario(`${name} from GATE.md: a browser passes the check, lands on the page it asked for, and browses on`, 'Reverse proxy', 'pass', async () => {

@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"html/template"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/url"
 	pathpkg "path"
@@ -609,8 +610,35 @@ func (s *Server) handleGateAuth(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("verification required: load " + gatePrefix + "/gate in a browser\n"))
 		return
 	}
-	w.Header().Set("Location", gatePrefix+"/gate?"+url.Values{"r": {uri}}.Encode())
+	w.Header().Set("Location", s.gateLocation(r, host, uri))
 	w.WriteHeader(http.StatusFound)
+}
+
+// gateLocation is where the challenge redirect sends a visitor. It is
+// relative, unless the proxy asks for ?redirect=absolute because it resolves
+// a relative Location against the auth server's own address (Traefik does).
+// The absolute form uses the gate's matched host, never the forwarded value
+// itself, and keeps a port only when it is a valid number.
+func (s *Server) gateLocation(r *http.Request, host, uri string) string {
+	loc := gatePrefix + "/gate?" + url.Values{"r": {uri}}.Encode()
+	if r.URL.Query().Get("redirect") != "absolute" {
+		return loc
+	}
+	scheme := "http"
+	if s.gateSecure(r) {
+		scheme = "https"
+	}
+	if raw, ok := s.forwardedHost(r); ok {
+		if _, port, err := net.SplitHostPort(raw); err == nil {
+			if n, err := strconv.Atoi(port); err == nil && n > 0 && n < 65536 && strconv.Itoa(n) == port {
+				return scheme + "://" + net.JoinHostPort(host, port) + loc
+			}
+		}
+	}
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]"
+	}
+	return scheme + "://" + host + loc
 }
 
 // reportOnly lets a request through that a report_only gate would have
