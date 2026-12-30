@@ -106,6 +106,36 @@ async function waitFor(url) {
   throw new Error(`${url} did not come up`);
 }
 
+// The browser loses the pass cookie, as when it blocks cookies for the site.
+// The check page must then say so, and must not send the check again by
+// itself, which would only loop.
+async function cookiesBlocked(site) {
+  const b = await chromium.launch({ headless: true, executablePath, channel: executablePath ? undefined : 'chromium', args: ['--disable-blink-features=AutomationControlled'] });
+  try {
+    const ctx = await b.newContext({ userAgent: CHROME_UA(b.version().split('.')[0]) });
+    const page = await ctx.newPage();
+    let passes = 0;
+    await page.route('**/.sweetcaptcha/pass', async (route) => {
+      passes++;
+      // route.fetch shares the context's cookie jar, so the cookie is cleared
+      // there as well as left out of the answer.
+      const res = await route.fetch({ maxRedirects: 0 });
+      await ctx.clearCookies();
+      const headers = Object.fromEntries(Object.entries(res.headers()).filter(([k]) => k !== 'set-cookie'));
+      await route.fulfill({ response: res, headers });
+    });
+    await page.goto(`${site}/docs`);
+    const alert = page.locator('p[role="alert"]');
+    await alert.waitFor({ timeout: 45000 }).catch(async (e) => { throw new Error(`${e.message.split('\n')[0]} at ${page.url()} after ${passes} passes: ${(await page.locator('h1').textContent().catch(() => '?'))}`); });
+    await page.waitForTimeout(8000);
+    const text = (await alert.textContent()) ?? '';
+    if (!/cookies/i.test(text)) return { result: 'other-alert', reasons: [text] };
+    return passes === 1 ? { result: 'told', reasons: [] } : { result: 'loops', reasons: [`${passes} passes`] };
+  } finally {
+    await b.close();
+  }
+}
+
 async function waitForTls(url) {
   const ok = () => new Promise((resolve) => {
     https.get(url, { ca: readFileSync(join(out, 'cert.pem')) }, (res) => { res.resume(); resolve(res.statusCode === 200); }).on('error', () => resolve(false));
@@ -238,6 +268,7 @@ try {
       return { result: ok ? 'documented' : 'differs', reasons: [JSON.stringify(got)] };
     });
     await scenario(`${name} from GATE.md: a browser passes the check, lands on the page it asked for, and browses on`, 'Reverse proxy', 'pass', () => browse(p.site, false));
+    await scenario(`${name} from GATE.md: a browser that drops the pass cookie is told to allow cookies, and does not loop`, 'Reverse proxy', 'told', () => cookiesBlocked(p.site));
     execFileSync('docker', ['run', '-d', '--rm', '--name', `sc-lab-${name}-tls`, '--network', 'host', ...p.start(true)]);
     started.push(`${name}-tls`);
     await waitForTls(`${p.tlsSite}/feed/`);

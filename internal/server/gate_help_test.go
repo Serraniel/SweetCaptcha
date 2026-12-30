@@ -43,3 +43,28 @@ func TestGatePageLinksToHelpAndSupport(t *testing.T) {
 		t.Errorf("no support link:\n%s", body)
 	}
 }
+
+// After /pass, the check page sends a browser that kept its pass on to the
+// page it asked for, and tells one that dropped it to allow cookies, without
+// checking again automatically, which would only loop.
+func TestGatePassedConfirmsTheCookie(t *testing.T) {
+	s, ts := newGate(t)
+	c := passCookie(t, s, ts)
+	next := gatePrefix + "/gate?passed=1&r=%2Fpost%2F1%3Fx%3D2"
+	r := proxied(http.MethodGet, next, next)
+	r.AddCookie(c)
+	if w := serve(s, r); w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/post/1?x=2" {
+		t.Fatalf("with the pass: %d %q", w.Code, w.Header().Get("Location"))
+	}
+	r = proxied(http.MethodGet, next+"&hl=de", next)
+	w := serve(s, r)
+	body := w.Body.String()
+	if w.Code != http.StatusOK || !strings.Contains(body, "Erlaube Cookies") || strings.Contains(body, "data-callback") || !strings.Contains(body, `name="r" value="/post/1?x=2"`) {
+		t.Errorf("without the pass: %d\n%s", w.Code, body)
+	}
+	// An ordinary visit to the check page still submits on its own.
+	r = proxied(http.MethodGet, gatePrefix+"/gate?r=/docs", gatePrefix+"/gate?r=/docs")
+	if body := serve(s, r).Body.String(); !strings.Contains(body, `data-callback="scGatePass"`) {
+		t.Errorf("ordinary check page lost its callback:\n%s", body)
+	}
+}

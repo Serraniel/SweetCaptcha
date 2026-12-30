@@ -13,12 +13,13 @@
 <p>{{.Intro}}</p>
 {{if .Resend}}<p role="alert"><strong>{{.ResendText}}</strong></p>{{end}}
 {{if .Failed}}<p role="alert"><strong>{{.FailedText}}</strong></p>{{end}}
+{{if .Cookies}}<p role="alert"><strong>{{.CookiesText}}</strong></p>{{end}}
 {{if .Rate}}<p role="status">{{.RateText}}</p>{{end}}
 <noscript><p><strong>{{.NoScript}}</strong></p></noscript>
 <form id="gate" method="post" action="{{.Action}}">
 <input type="hidden" name="r" value="{{.Return}}">
 <input type="hidden" name="hl" value="{{.HL}}">
-<div class="sweetcaptcha" data-sitekey="{{.SiteKey}}" data-action="gate" data-hl="{{.HL}}" data-callback="scGatePass"></div>
+<div class="sweetcaptcha" data-sitekey="{{.SiteKey}}" data-action="gate" data-hl="{{.HL}}"{{if not .Cookies}} data-callback="scGatePass"{{end}}></div>
 <button type="submit">{{.Continue}}</button>
 </form>
 <form method="get" action="{{.Page}}" class="lang">

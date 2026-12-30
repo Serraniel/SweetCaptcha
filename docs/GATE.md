@@ -183,7 +183,7 @@ The rule that let a request through appears in `X-SweetCaptcha-Gate`, for exampl
 
 ## 4. Limits and revocation
 
-**The pass cookie** is sealed, `HttpOnly`, `SameSite=Lax`, and on HTTPS `Secure` with the `__Host-` prefix. It is bound to the gate, the host, the browser's User-Agent and, by default, the client network. Checking it costs about 15 µs of CPU per request and doesn't touch the store.
+**The pass cookie** is sealed, `HttpOnly`, `SameSite=Lax`, and on HTTPS `Secure` with the `__Host-` prefix. It is bound to the gate, the host, the browser's User-Agent and, by default, the client network. Checking it costs about 15 µs of CPU per request and doesn't touch the store. After a check, the browser returns through the check page, which confirms it kept the cookie. A browser that blocks cookies for the site is told so, in place of being checked again in a loop.
 
 **Revoking passes:** set `passes_valid_from` to revoke passes issued before that time, or rotate the master key to revoke everything.
 
