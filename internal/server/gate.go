@@ -675,7 +675,11 @@ func (s *Server) gatePolicy(r *http.Request, g *config.Gate, path string, canoni
 	} else if name != "" {
 		return true, "agent=" + name
 	}
-	if addr := s.clientAddr(r); addr.IsValid() {
+	// A network rule needs the client's address. When the only address left is
+	// a trusted proxy's (no X-Forwarded-For, or only trusted hops in it), the
+	// client is unknown, and a rule broad enough to cover the proxy must not
+	// let everyone through.
+	if addr := s.clientAddr(r); addr.IsValid() && !s.trusted(addr) {
 		for _, p := range g.Allow.Prefixes {
 			if p.Contains(addr) {
 				return true, "network"

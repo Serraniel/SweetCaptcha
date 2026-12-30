@@ -70,6 +70,13 @@ func configWarnings(cfg *config.Config) []string {
 		for _, a := range g.Allow.SignedAgents {
 			w = append(w, agentWarnings("gate "+g.Name, a)...)
 		}
+		for _, n := range g.Allow.Prefixes {
+			for _, p := range cfg.Server.Proxies {
+				if n.Overlaps(p) {
+					w = append(w, fmt.Sprintf("gate %q: allow.networks %s overlaps trusted_proxies %s; addresses in both count as proxies, so the network rule never lets them through", g.Name, n, p))
+				}
+			}
+		}
 	}
 	return w
 }

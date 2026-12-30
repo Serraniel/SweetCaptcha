@@ -152,7 +152,7 @@ Feeds, monitors, search engines and agents can't pass a check, so let through wh
 ```yaml
     allow:
       paths: [/robots.txt, /favicon.ico, /feed/, /.well-known/*]  # exact, or prefix with a trailing / or *
-      networks: [10.0.0.0/8]           # your monitoring, office or partner networks
+      networks: [203.0.113.0/24]       # your monitoring, office or partner networks
       tokens:                          # your own clients: Authorization: Bearer <token>
         - name: uptime-monitor
           sha256: 4c1f...              # from: sweetcaptcha token
@@ -170,7 +170,7 @@ Feeds, monitors, search engines and agents can't pass a check, so let through wh
 ```
 
 - **Paths** match only canonical targets. A target with `..` segments, duplicate slashes, encoded slashes or dots, or `;` parameters never matches, because the upstream might map it elsewhere.
-- **Networks** still need a pass for `deny.paths`, so an office network still has to pass the check for `/admin/`.
+- **Networks** still need a pass for `deny.paths`, so an office network still has to pass the check for `/admin/`. They match the client's address, never a trusted proxy's: if the proxy sends no `X-Forwarded-For`, nobody is let through by network. Keep them apart from `trusted_proxies`; `sweetcaptcha check` warns when they overlap.
 - **Tokens**: `sweetcaptcha token` prints a new token and its hash. Only the hash goes into the configuration. A machine token passes everywhere, including denied paths.
 - **Verified crawlers** pass when their User-Agent claims a listed crawler and DNS confirms the address the way the search engines document it (reverse lookup into the engine's domain, then forward lookup back to the same address). Results are cached for a day, failures for an hour. This needs DNS from the SweetCaptcha container; without it, crawlers are challenged like anyone else.
 - **Signed agents**: see [Signed agents](#signed-agents).
