@@ -27,4 +27,5 @@
 <select id="hl" name="hl">{{range .Languages}}<option value="{{.Code}}" lang="{{.Code}}"{{if .Selected}} selected{{end}}>{{.Name}}</option>{{end}}</select>
 <button type="submit">{{.Apply}}</button>
 </form>
+<p class="help"><a href="{{.HelpURL}}">{{.HelpText}}</a>{{if .SupportURL}} · <a href="{{.SupportURL}}" rel="noopener">{{.SupportText}}</a>{{end}}</p>
 </main></body></html>
