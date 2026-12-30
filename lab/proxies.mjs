@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash, createPrivateKey, randomUUID, sign as cryptoSign } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
+import https from 'node:https';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { AGENT_KEY, MONITOR_TOKEN } from './gate.mjs';
@@ -28,40 +29,57 @@ function docBlock(heading, lang) {
   return block;
 }
 
-// Each proxy runs the documented block with only the addresses changed.
+// Each proxy runs the documented block with only the addresses changed. The
+// HTTPS variant (tls) adds only the lab certificate: the pass cookie must then
+// be Secure with the __Host- prefix, which needs X-Forwarded-Proto on every
+// route.
+const certs = ['-v', `${join(out, 'cert.pem')}:/certs/cert.pem:ro`, '-v', `${join(out, 'key.pem')}:/certs/key.pem:ro`];
 const proxies = {
   nginx: {
-    site: 'http://localhost:18096',
-    start() {
+    port: 18096, tlsPort: 18100,
+    start(tls) {
       const locations = docBlock('nginx', 'nginx').replaceAll('http://sweetcaptcha:8080', 'http://127.0.0.1:18080').replace('http://app;', `${APP};`);
       writeFileSync(join(dir, 'locations.conf'), locations);
-      writeFileSync(join(dir, 'nginx.conf'), 'events {}\nhttp {\n  server {\n    listen 127.0.0.1:18096;\n    include /etc/nginx/locations.conf;\n  }\n}\n');
-      return ['-v', `${join(dir, 'nginx.conf')}:/etc/nginx/nginx.conf:ro`, '-v', `${join(dir, 'locations.conf')}:/etc/nginx/locations.conf:ro`, IMAGES.nginx];
+      const listen = tls ? `listen 127.0.0.1:${this.tlsPort} ssl;\n    ssl_certificate /certs/cert.pem;\n    ssl_certificate_key /certs/key.pem;` : `listen 127.0.0.1:${this.port};`;
+      const conf = join(dir, `nginx${tls ? '-tls' : ''}.conf`);
+      writeFileSync(conf, `events {}\nhttp {\n  server {\n    ${listen}\n    include /etc/nginx/locations.conf;\n  }\n}\n`);
+      return ['-v', `${conf}:/etc/nginx/nginx.conf:ro`, '-v', `${join(dir, 'locations.conf')}:/etc/nginx/locations.conf:ro`, ...certs, IMAGES.nginx];
     },
   },
   caddy: {
-    site: 'http://localhost:18098',
-    start() {
-      const caddyfile = docBlock('Caddy', 'caddyfile').replace('blog.example.com {', 'http://localhost:18098 {')
+    port: 18098, tlsPort: 18101,
+    start(tls) {
+      const site = tls ? `https://localhost:${this.tlsPort} {\n  tls /certs/cert.pem /certs/key.pem` : `http://localhost:${this.port} {`;
+      const caddyfile = docBlock('Caddy', 'caddyfile').replace('blog.example.com {', site)
         .replaceAll('sweetcaptcha:8080', '127.0.0.1:18080').replace('app:80', APP.replace('http://', ''));
-      writeFileSync(join(dir, 'Caddyfile'), caddyfile);
-      return ['-v', `${join(dir, 'Caddyfile')}:/etc/caddy/Caddyfile:ro`, IMAGES.caddy];
+      const file = join(dir, `Caddyfile${tls ? '-tls' : ''}`);
+      writeFileSync(file, caddyfile);
+      return ['-v', `${file}:/etc/caddy/Caddyfile:ro`, ...certs, IMAGES.caddy];
     },
   },
   traefik: {
-    site: 'http://localhost:18099',
+    port: 18099, tlsPort: 18102,
     // Asks for ?redirect=absolute: Traefik would resolve a relative one
     // against SweetCaptcha's own address.
     absolute: true,
-    start() {
-      const dynamic = docBlock('Traefik', 'yaml').replaceAll('blog.example.com', 'localhost')
+    start(tls) {
+      let dynamic = docBlock('Traefik', 'yaml').replaceAll('blog.example.com', 'localhost')
         .replaceAll('http://sweetcaptcha:8080', 'http://127.0.0.1:18080').replace('http://app:80', APP);
-      writeFileSync(join(dir, 'traefik.yml'), dynamic);
-      return ['-v', `${join(dir, 'traefik.yml')}:/etc/traefik/dynamic.yml:ro`, IMAGES.traefik,
-        '--entrypoints.web.address=127.0.0.1:18099', '--providers.file.filename=/etc/traefik/dynamic.yml'];
+      if (tls) {
+        dynamic = dynamic.replace(/^( +)service: (app|sweetcaptcha)$/gm, '$1service: $2\n$1tls: {}')
+          + 'tls:\n  certificates:\n    - {certFile: /certs/cert.pem, keyFile: /certs/key.pem}\n';
+      }
+      const file = join(dir, `traefik${tls ? '-tls' : ''}.yml`);
+      writeFileSync(file, dynamic);
+      return ['-v', `${file}:/etc/traefik/dynamic.yml:ro`, ...certs, IMAGES.traefik,
+        `--entrypoints.web.address=127.0.0.1:${tls ? this.tlsPort : this.port}`, '--providers.file.filename=/etc/traefik/dynamic.yml'];
     },
   },
 };
+for (const p of Object.values(proxies)) {
+  p.site = `http://localhost:${p.port}`;
+  p.tlsSite = `https://localhost:${p.tlsPort}`;
+}
 
 // node:http sends only the headers given, as curl does. fetch would add
 // Sec-Fetch-Mode: cors, which marks a request as an API call.
@@ -88,6 +106,43 @@ async function waitFor(url) {
   throw new Error(`${url} did not come up`);
 }
 
+async function waitForTls(url) {
+  const ok = () => new Promise((resolve) => {
+    https.get(url, { ca: readFileSync(join(out, 'cert.pem')) }, (res) => { res.resume(); resolve(res.statusCode === 200); }).on('error', () => resolve(false));
+  });
+  for (let i = 0; i < 150; i++) {
+    if (await ok()) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`${url} did not come up`);
+}
+
+// A browser opens a protected page, passes the check, must land on that page,
+// and must load the next one on its pass. Over HTTPS the pass cookie must be
+// the Secure __Host- one, or the check and the pass would disagree on its name.
+async function browse(site, tls) {
+  const b = await chromium.launch({ headless: true, executablePath, channel: executablePath ? undefined : 'chromium', args: ['--disable-blink-features=AutomationControlled'] });
+  try {
+    const ctx = await b.newContext({ userAgent: CHROME_UA(b.version().split('.')[0]), ignoreHTTPSErrors: tls });
+    const page = await ctx.newPage();
+    const reports = [];
+    page.on('console', (m) => { if (/Content Security Policy|Trusted|Refused|Mixed Content/i.test(m.text())) reports.push(m.text().slice(0, 160)); });
+    await page.goto(`${site}/docs?a=1&b=2`);
+    await page.waitForURL(`${site}/docs?a=1&b=2`, { timeout: 45000 });
+    if ((await page.locator('h1').textContent()) !== 'App page') return { result: 'not-app', reasons: [] };
+    const cookies = (await ctx.cookies(site)).filter((c) => c.name.endsWith('sc-pass'));
+    const want = tls ? '__Host-sc-pass' : 'sc-pass';
+    if (cookies.length !== 1 || cookies[0].name !== want || cookies[0].secure !== tls || !cookies[0].httpOnly) {
+      return { result: 'wrong-cookie', reasons: cookies.map((c) => `${c.name} secure=${c.secure} httpOnly=${c.httpOnly}`) };
+    }
+    const next = await page.goto(`${site}/other`);
+    if (next.status() !== 200 || (await page.locator('h1').textContent()) !== 'App page') return { result: 'pass-not-kept', reasons: [String(next.status())] };
+    return reports.length ? { result: 'csp-reports', reasons: reports } : { result: 'pass', reasons: [] };
+  } finally {
+    await b.close();
+  }
+}
+
 // The lab trusts forwarded headers only from 127.0.0.2, where its own gate
 // proxy connects from. These proxies connect from 127.0.0.1.
 // The network rule lets 127.0.0.3 through, and 10.99.0.0/16, which no client
@@ -109,7 +164,7 @@ try {
   // LAB_PROXIES=nginx,caddy picks some; CI runs all.
   const only = process.env.LAB_PROXIES?.split(',');
   for (const [name, p] of Object.entries(proxies).filter(([n]) => !only || only.includes(n))) {
-    execFileSync('docker', ['run', '-d', '--rm', '--name', `sc-lab-${name}`, '--network', 'host', ...p.start()]);
+    execFileSync('docker', ['run', '-d', '--rm', '--name', `sc-lab-${name}`, '--network', 'host', ...p.start(false)]);
     started.push(name);
     await waitFor(`${p.site}/feed/`);
     await scenario(`${name} from GATE.md: pages redirect to the check with the return path encoded, API calls get 401, allow paths pass`, 'Reverse proxy', 'documented', async () => {
@@ -182,23 +237,11 @@ try {
       const ok = got.status === 401 && got.lang === 'de' && got.r === '/contact?topic=a';
       return { result: ok ? 'documented' : 'differs', reasons: [JSON.stringify(got)] };
     });
-    await scenario(`${name} from GATE.md: a browser passes the check, lands on the page it asked for, and browses on`, 'Reverse proxy', 'pass', async () => {
-      const b = await chromium.launch({ headless: true, executablePath, channel: executablePath ? undefined : 'chromium', args: ['--disable-blink-features=AutomationControlled'] });
-      try {
-        const ctx = await b.newContext({ userAgent: CHROME_UA(b.version().split('.')[0]) });
-        const page = await ctx.newPage();
-        const reports = [];
-        page.on('console', (m) => { if (/Content Security Policy|Trusted|Refused/i.test(m.text())) reports.push(m.text().slice(0, 160)); });
-        await page.goto(`${p.site}/docs?a=1&b=2`);
-        await page.waitForURL(`${p.site}/docs?a=1&b=2`, { timeout: 45000 });
-        if ((await page.locator('h1').textContent()) !== 'App page') return { result: 'not-app', reasons: [] };
-        const next = await page.goto(`${p.site}/other`);
-        if (next.status() !== 200 || (await page.locator('h1').textContent()) !== 'App page') return { result: 'pass-not-kept', reasons: [String(next.status())] };
-        return reports.length ? { result: 'csp-reports', reasons: reports } : { result: 'pass', reasons: [] };
-      } finally {
-        await b.close();
-      }
-    });
+    await scenario(`${name} from GATE.md: a browser passes the check, lands on the page it asked for, and browses on`, 'Reverse proxy', 'pass', () => browse(p.site, false));
+    execFileSync('docker', ['run', '-d', '--rm', '--name', `sc-lab-${name}-tls`, '--network', 'host', ...p.start(true)]);
+    started.push(`${name}-tls`);
+    await waitForTls(`${p.tlsSite}/feed/`);
+    await scenario(`${name} from GATE.md over HTTPS: the pass cookie is Secure with the __Host- prefix, and the browser browses on`, 'Reverse proxy', 'pass', () => browse(p.tlsSite, true));
   }
 } finally {
   for (const name of started) {
