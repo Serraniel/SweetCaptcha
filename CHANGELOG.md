@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.32.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.31.0...v0.32.0) (2026-12-30)
+
+
+### Features
+
+* **gate:** count auth requests with incomplete proxy headers ([#366](https://github.com/Serraniel/SweetCaptcha/issues/366)) ([e3afbed](https://github.com/Serraniel/SweetCaptcha/commit/e3afbedffc1e53fe56cf2bce2fb956b260daf0cc)), refs [#365](https://github.com/Serraniel/SweetCaptcha/issues/365)
+* **gate:** link the check page to help and the site's support ([#362](https://github.com/Serraniel/SweetCaptcha/issues/362)) ([b284469](https://github.com/Serraniel/SweetCaptcha/commit/b2844698c9f6415fdd5d45a8f3dabb0332be23c3)), refs [#361](https://github.com/Serraniel/SweetCaptcha/issues/361)
+
+
+### Bug Fixes
+
+* **admin:** clearer wording for the incomplete proxy headers warning ([#368](https://github.com/Serraniel/SweetCaptcha/issues/368)) ([e7ed66b](https://github.com/Serraniel/SweetCaptcha/commit/e7ed66bc3cc1e7a19e05dc625635f4a71e50a0ad))
+* **docs:** nginx example forwards the port, so signed agents pass on any port ([#352](https://github.com/Serraniel/SweetCaptcha/issues/352)) ([ce6329f](https://github.com/Serraniel/SweetCaptcha/commit/ce6329f62050fcb177b0ec780f06052f125f3344)), refs [#351](https://github.com/Serraniel/SweetCaptcha/issues/351)
+* **docs:** nginx example sends the check page for a form, not 405 ([#347](https://github.com/Serraniel/SweetCaptcha/issues/347)) ([8e05f40](https://github.com/Serraniel/SweetCaptcha/commit/8e05f409cc90de870ffdd8c020b2d72a9b9fe280)), refs [#346](https://github.com/Serraniel/SweetCaptcha/issues/346)
+* **gate:** a proxy that forwards no target gets no path rules ([#358](https://github.com/Serraniel/SweetCaptcha/issues/358)) ([1d4a23d](https://github.com/Serraniel/SweetCaptcha/commit/1d4a23dbe22a040e0fef5e72acbe60ba54b13107)), refs [#357](https://github.com/Serraniel/SweetCaptcha/issues/357)
+* **gate:** allow.networks never matches a trusted proxy's address ([#360](https://github.com/Serraniel/SweetCaptcha/issues/360)) ([e3edbd5](https://github.com/Serraniel/SweetCaptcha/commit/e3edbd5dda63f3551ef0c944ca30e524f5c2abd3)), refs [#359](https://github.com/Serraniel/SweetCaptcha/issues/359)
+
+
+### Documentation
+
+* **gate:** refresh the check page screenshot with the help link ([#363](https://github.com/Serraniel/SweetCaptcha/issues/363)) ([7ca81d9](https://github.com/Serraniel/SweetCaptcha/commit/7ca81d9a55933f4333bdb849b333773a53098f58))
+* **gate:** say where support_url shows on the check page ([#364](https://github.com/Serraniel/SweetCaptcha/issues/364)) ([74ba60b](https://github.com/Serraniel/SweetCaptcha/commit/74ba60b1d4367c1138a9b45e9b1427e28ff4be25))
+* **threat-model:** misconfigured and spoofed proxy headers ([#367](https://github.com/Serraniel/SweetCaptcha/issues/367)) ([23626de](https://github.com/Serraniel/SweetCaptcha/commit/23626dea686ddd475067074daf71292d48b5952b))
+
 ## [0.31.0](https://github.com/Serraniel/SweetCaptcha/compare/v0.30.0...v0.31.0) (2026-12-30)
 
 
