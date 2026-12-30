@@ -82,7 +82,7 @@ func passCookie(t testing.TB, s *Server, ts *httptest.Server) *http.Cookie {
 	}
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	w := serve(s, r)
-	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/post/1?x=2" {
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != gatePrefix+"/gate?passed=1&r=%2Fpost%2F1%3Fx%3D2" {
 		t.Fatalf("pass: %d %q %s", w.Code, w.Header().Get("Location"), w.Body)
 	}
 	cookies := w.Result().Cookies()
