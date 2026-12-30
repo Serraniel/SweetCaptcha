@@ -65,9 +65,9 @@ const proxies = {
 
 // node:http sends only the headers given, as curl does. fetch would add
 // Sec-Fetch-Mode: cors, which marks a request as an API call.
-function get(base, path, headers = {}, method = 'GET') {
+function get(base, path, headers = {}, method = 'GET', localAddress = undefined) {
   return new Promise((resolve, reject) => {
-    const req = http.request(`${base}${path}`, { method, headers }, (res) => {
+    const req = http.request(`${base}${path}`, { method, headers, localAddress, family: localAddress ? 4 : undefined }, (res) => {
       let body = '';
       res.setEncoding('utf8');
       res.on('data', (d) => { body += d; });
@@ -90,8 +90,11 @@ async function waitFor(url) {
 
 // The lab trusts forwarded headers only from 127.0.0.2, where its own gate
 // proxy connects from. These proxies connect from 127.0.0.1.
-const config = readFileSync(join(root, 'lab', 'config.yaml'), 'utf8').replace('trusted_proxies: [127.0.0.2/32]', 'trusted_proxies: [127.0.0.1/32]');
-if (!config.includes('127.0.0.1/32')) throw new Error('lab/config.yaml: trusted_proxies line not found');
+// The network rule lets 127.0.0.3 through, and 10.99.0.0/16, which no client
+// here really has, so a spoofed X-Forwarded-For would show.
+const config = readFileSync(join(root, 'lab', 'config.yaml'), 'utf8').replace('trusted_proxies: [127.0.0.2/32]', 'trusted_proxies: [127.0.0.1/32]')
+  .replace('      paths: [/feed/]\n', '      paths: [/feed/]\n      networks: [10.99.0.0/16, 127.0.0.3/32]\n');
+if (!config.includes('127.0.0.1/32') || !config.includes('10.99.0.0/16')) throw new Error('lab/config.yaml: trusted_proxies or allow.paths line not found');
 writeFileSync(join(dir, 'config.yaml'), config);
 
 const app = http.createServer((_, res) => {
@@ -135,6 +138,20 @@ try {
         agent: (await get(p.site, '/docs', { accept: 'text/html', ...signed })).status,
       };
       const ok = got.token === 200 && got.wrongToken === 302 && got.agent === 200;
+      return { result: ok ? 'documented' : 'differs', reasons: [JSON.stringify(got)] };
+    });
+    // allow.networks and the pass's network binding use the client address.
+    // A client from 127.0.0.4 must not borrow an allowed one by sending its
+    // own X-Forwarded-For; 127.0.0.3 itself passes, so the address does arrive.
+    await scenario(`${name} from GATE.md: allow.networks sees the real client, not a spoofed X-Forwarded-For`, 'Reverse proxy', 'documented', async () => {
+      const html = { accept: 'text/html' };
+      const got = {
+        allowed: (await get(p.site, '/docs', html, 'GET', '127.0.0.3')).status,
+        spoofedNetwork: (await get(p.site, '/docs', { ...html, 'x-forwarded-for': '10.99.0.1' }, 'GET', '127.0.0.4')).status,
+        spoofedAllowedHost: (await get(p.site, '/docs', { ...html, 'x-forwarded-for': '127.0.0.3' }, 'GET', '127.0.0.4')).status,
+        other: (await get(p.site, '/docs', html, 'GET', '127.0.0.4')).status,
+      };
+      const ok = got.allowed === 200 && got.spoofedNetwork === 302 && got.spoofedAllowedHost === 302 && got.other === 302;
       return { result: ok ? 'documented' : 'differs', reasons: [JSON.stringify(got)] };
     });
     // A visitor's own forwarded headers must not get it past the check: each
