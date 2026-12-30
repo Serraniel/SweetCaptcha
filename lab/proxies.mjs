@@ -72,9 +72,11 @@ function get(base, path, headers = {}) {
   });
 }
 
+// Ready means the route works: Traefik answers 404 until it has loaded its
+// configuration. The URL is an allow path, so it reaches the app.
 async function waitFor(url) {
   for (let i = 0; i < 150; i++) {
-    if (await fetch(url).then(() => true, () => false)) return;
+    if (await fetch(url).then((r) => r.ok, () => false)) return;
     await new Promise((r) => setTimeout(r, 100));
   }
   throw new Error(`${url} did not come up`);
